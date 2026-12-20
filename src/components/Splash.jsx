@@ -6,12 +6,19 @@ import "../styles/Splash.css";
 // the hero's own 3D android greets in the splash (same GLB + three chunk the
 // hero loads anyway, so nothing is downloaded twice)
 const SplashScene = lazy(() => import("./three/robot/SplashScene"));
-const WAIT_3D = 3000; // ms to wait for the 3D robot before using the flat one
+const WAIT_3D = 1600; // ms to wait for the 3D robot; slower → splash ends (no swap to an old animation)
+const SEEN_KEY = "sa-splash-seen";
 
+/* 3D greeter only on desktop-class hardware. Phones / tablets / low-power
+   devices get the flat SVG robot: no second WebGL context, no 1 MB three.js
+   parse while the hero is booting behind the splash. */
 function canDo3D() {
   if (typeof window === "undefined") return false;
-  if ((navigator.deviceMemory || 8) <= 2) return false;
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return false;
+  const mq = (q) => window.matchMedia(q).matches;
+  if (mq("(prefers-reduced-motion: reduce)")) return false;
+  if (!mq("(min-width: 1024px)") || !mq("(pointer: fine)")) return false;
+  if ((navigator.deviceMemory || 8) < 4 || (navigator.hardwareConcurrency || 8) < 4) return false;
+  if (navigator.connection?.saveData) return false;
   try {
     const c = document.createElement("canvas");
     return !!(c.getContext("webgl2") || c.getContext("webgl"));
@@ -20,12 +27,29 @@ function canDo3D() {
   }
 }
 
+/* The intro plays once per browser tab session — reloads and returning
+   navigations go straight to the site. */
+function seenThisSession() {
+  try {
+    return sessionStorage.getItem(SEEN_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+function markSeen() {
+  try {
+    sessionStorage.setItem(SEEN_KEY, "1");
+  } catch {
+    /* private mode: intro just plays again */
+  }
+}
+
 /* Splash — a tiny robot scene, every load:
    glides in on its thruster → looks left → looks right → faces you, blinks →
    waves + "Hi there!" → "Welcome" flips up letter by letter below it →
    iris reveal into the site. Owns the ready handoff (html.is-ready +
    "sa:ready" fire as the iris opens). Click / key / Skip ends it early. */
-const TOTAL = 4700; // ms before the exit starts
+const TOTAL = 3900; // ms before the exit starts (CSS timeline in Splash.css matches)
 const EXIT = 650; // ms of the iris reveal
 
 function Robot() {
@@ -92,25 +116,23 @@ function Robot() {
 
 export default function Splash() {
   const { personal } = usePortfolio();
-  const [stage, setStage] = useState("in"); // in → out → gone
+  const [skip] = useState(seenThisSession);
+  const [stage, setStage] = useState(() => (skip ? "out" : "in")); // in → out → gone
   const announced = useRef(false);
   const [reduced] = useState(
     () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches,
   );
 
   // "3d" while the model is on its way / on screen, "svg" = flat robot
-  const [mode, setMode] = useState(() => (canDo3D() ? "3d" : "svg"));
+  const [mode] = useState(() => (canDo3D() ? "3d" : "svg"));
   const [go, setGo] = useState(() => mode === "svg"); // timeline running
 
   const leave = useCallback(() => setStage((s) => (s === "in" ? "out" : s)), []);
   const onModel = useCallback(() => setGo(true), []);
-  const toFlat = useCallback(() => {
-    setMode("svg");
-    setGo(true);
-  }, []);
 
   // scroll lock + skip keys for the whole splash life
   useEffect(() => {
+    if (skip) return;
     document.body.style.overflow = "hidden";
     const onKey = (e) => e.key !== "Tab" && leave();
     window.addEventListener("keydown", onKey);
@@ -118,14 +140,15 @@ export default function Splash() {
       window.removeEventListener("keydown", onKey);
       document.body.style.overflow = "";
     };
-  }, [leave]);
+  }, [leave, skip]);
 
-  // 3D model too slow → flat robot takes over
+  // 3D model too slow → end the intro instead of swapping in the flat robot
+  // mid-way (that swap looked like an old animation replaying)
   useEffect(() => {
-    if (go) return;
-    const t = setTimeout(toFlat, WAIT_3D);
+    if (go || stage !== "in") return;
+    const t = setTimeout(leave, WAIT_3D);
     return () => clearTimeout(t);
-  }, [go, toFlat]);
+  }, [go, stage, leave]);
 
   // the timeline starts once a robot is on screen
   useEffect(() => {
@@ -138,15 +161,16 @@ export default function Splash() {
     if (stage !== "out") return;
     if (!announced.current) {
       announced.current = true;
+      markSeen();
       document.body.style.overflow = "";
       document.documentElement.classList.add("is-ready");
       window.dispatchEvent(new CustomEvent("sa:ready"));
     }
-    const t = setTimeout(() => setStage("gone"), reduced ? 250 : EXIT);
+    const t = setTimeout(() => setStage("gone"), skip ? 0 : reduced ? 250 : EXIT);
     return () => clearTimeout(t);
-  }, [stage, reduced]);
+  }, [stage, reduced, skip]);
 
-  if (stage === "gone") return null;
+  if (stage === "gone" || skip) return null;
 
   const first = (personal.name || "").split(" ")[0] || "my";
   const word = "Welcome";
