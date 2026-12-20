@@ -1,12 +1,9 @@
 import { Link } from "react-router-dom";
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { Rocket, ArrowRight, Briefcase, Globe, LayoutDashboard, Monitor, Database, Wrench } from "lucide-react";
 import Hero from "../components/Hero";
 import About from "../components/About";
 import Skills from "../components/Skills";
-import Journey from "../components/Journey";
-import Contact from "../components/Contact";
-import GitHubActivity from "../components/GitHubActivity";
 import SectionHeader from "../components/motion/SectionHeader";
 import Reveal from "../components/motion/Reveal";
 import { ProjectCard, CaseStudyModal } from "../components/Projects";
@@ -15,6 +12,14 @@ import useSiteSettings from "../hooks/useSiteSettings";
 import { usePortfolio } from "../hooks/usePortfolio";
 import { useGithubRepos } from "../hooks/useGithubRepos";
 import { mapGithubRepos } from "../data/githubRepos";
+
+// Below-the-fold sections load in their own chunks: a lighter first paint
+// on phones (Contact pulls EmailJS, GitHubActivity the live-stats code).
+const Journey = lazy(() => import("../components/Journey"));
+const GitHubActivity = lazy(() => import("../components/GitHubActivity"));
+const Contact = lazy(() => import("../components/Contact"));
+// reserves space while a section chunk loads, so the page doesn't jump
+const Hold = ({ h = 600 }) => <div style={{ minHeight: h }} aria-hidden="true" />;
 
 /* ─────────────────────────────────────────────────────────────────────────────
    Home (v30) — back to the full one-pager experience, on top of the
@@ -232,18 +237,26 @@ export default function Home() {
       <FeaturedWork />
 
       {/* 04 — Journey, inline; the /journey page adds the road ahead */}
-      <Journey />
+      <Suspense fallback={<Hold h={1200} />}>
+        <Journey />
+      </Suspense>
       <DeepLink to="/journey" extra="Journey — extended" label="The full timeline & what's next" tint="#34d399" />
 
       {/* 05 — live GitHub proof */}
-      {settings.showGitHubActivity !== false && <GitHubActivity />}
+      {settings.showGitHubActivity !== false && (
+        <Suspense fallback={<Hold h={900} />}>
+          <GitHubActivity />
+        </Suspense>
+      )}
 
       {/* 06 — Services teaser (v32): the bookable catalog, deep-linking into
           the full /services page with its process + booking form */}
       <ServicesTeaser />
 
       {/* 07 — Contact, inline as the closing section (the old one-pager ending) */}
-      <Contact />
+      <Suspense fallback={<Hold h={900} />}>
+        <Contact />
+      </Suspense>
     </>
   );
 }
