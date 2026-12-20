@@ -3,7 +3,7 @@ import { Search } from "lucide-react";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { usePortfolio } from "../hooks/usePortfolio";
-import { content } from "../data/portfolio";
+import useSiteSettings from "../hooks/useSiteSettings";
 
 /* ─────────────────────────────────────────────────────────────────────────────
    CommandPalette — Cmd/Ctrl+K launcher (PRD requirement).
@@ -13,6 +13,8 @@ import { content } from "../data/portfolio";
 
 export default function CommandPalette() {
   const { personal } = usePortfolio();
+  // live admin settings (runtime snapshot), not the bundled build-time copy
+  const settings = useSiteSettings();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -81,11 +83,11 @@ export default function CommandPalette() {
     { group: "Navigate", label: "Journey", hint: "Timeline 2021 → now", icon: "⏱", to: "/journey" },
     { group: "Navigate", label: "Certificates", hint: "Verified credentials & scans", icon: "✪", to: "/certificates" },
     // Admin-gated entries: hidden sections lose their palette shortcuts too
-    ...(content?.settings?.showGitHubActivity !== false
+    ...(settings.showGitHubActivity !== false
       ? [{ group: "Navigate", label: "GitHub Activity", hint: "Live commits & stats", icon: "◈", to: "/" }]
       : []),
     { group: "Navigate", label: "Contact", hint: "Start a conversation", icon: "✉", to: "/contact" },
-    ...(content?.settings?.showChatbot !== false
+    ...(settings.showChatbot !== false
       ? [{ group: "Actions", label: "Ask the AI assistant", hint: "GLM-powered, fact-grounded", icon: "✦", event: "toggle-chatbot" }]
       : []),
     { group: "Actions", label: "Toggle light / dark theme", hint: "Smooth cross-fade", icon: "◐", event: "sa:toggle-theme" },
@@ -93,7 +95,7 @@ export default function CommandPalette() {
     { group: "Actions", label: "Download CV", hint: "resume.pdf", icon: "↓", href: personal.resumePdf },
     { group: "Actions", label: "Copy email address", hint: copied ? "Copied ✓" : personal.email, icon: "⧉", copy: true },
     { group: "Links", label: "Open GitHub", hint: personal.github.replace(/^https?:\/\//, "").replace(/\/$/, ""), icon: "↗", href: personal.github },
-    { group: "Links", label: "Open LinkedIn", hint: "in/shoaib-arshad", icon: "↗", href: personal.linkedin },
+    { group: "Links", label: "Open LinkedIn", hint: (personal.linkedin || "").replace(/^https?:\/\/(www\.)?linkedin\.com\//, "").replace(/\/$/, ""), icon: "↗", href: personal.linkedin },
     { group: "Links", label: "WhatsApp", hint: personal.phone, icon: "↗", href: `https://wa.me/${waNumber(personal.phone)}` },
   ];
 
