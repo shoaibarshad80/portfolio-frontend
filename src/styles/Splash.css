@@ -6,7 +6,7 @@
   --sp-muted: rgba(242, 247, 244, 0.55);
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
-  --shift: 0s;
+  --shift: -0.6s; /* v2: whole greeting ~0.8s faster (Splash.jsx TOTAL 3900) */
   position: fixed;
   inset: 0;
   z-index: 200;
@@ -223,7 +223,7 @@
   box-shadow: 0 0 10px rgba(74, 222, 128, 0.8);
   transform-origin: left;
   transform: scaleX(0);
-  animation: spBar 4s cubic-bezier(0.45, 0, 0.3, 1) 0.6s forwards;
+  animation: spBar 3.3s cubic-bezier(0.45, 0, 0.3, 1) 0.6s forwards;
 }
 @keyframes spBar { to { transform: scaleX(1); } }
 @property --sp-n { syntax: "<integer>"; inherits: false; initial-value: 0; }
@@ -234,7 +234,7 @@
   letter-spacing: 0.08em;
   color: var(--sp-muted);
   counter-reset: sp var(--sp-n);
-  animation: spCount 4s cubic-bezier(0.45, 0, 0.3, 1) 0.6s forwards;
+  animation: spCount 3.3s cubic-bezier(0.45, 0, 0.3, 1) 0.6s forwards;
 }
 .sp-pct::after { content: counter(sp) "%"; }
 @keyframes spCount { to { --sp-n: 100; } }
@@ -302,7 +302,7 @@
 
 /* ── 3D greeter (hero GLB): timeline waits for the model ── */
 .splash:not(.is-go) .sp-stage, .splash:not(.is-go) .sp-stage * { animation-play-state: paused !important; }
-.splash.is-3d { --shift: -0.35s; }
+.splash.is-3d { --shift: -0.95s; }
 .splash.is-3d .sp-scene { width: min(440px, 94vw); height: 320px; place-items: stretch; }
 .splash.is-3d .sp-floor { display: none; }
 .sp-3d { position: absolute; inset: 0; }
@@ -339,3 +339,10 @@
   animation-play-state: running !important;
 }
 .splash:not(.is-go) .sp-stage .sp-wait { animation-play-state: running !important; }
+
+/* ── phones: lighter splash (big blurred auras + infinite loops are costly) ── */
+@media (max-width: 767px), (pointer: coarse) {
+  .sp-aura { filter: blur(40px); animation: spFade 1.2s ease-out 0.2s forwards; }
+  .sp-grid { animation: spFade 1.2s ease-out 0.1s forwards; }
+  .sp-ear { animation: none; }
+}
