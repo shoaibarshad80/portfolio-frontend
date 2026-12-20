@@ -25,12 +25,15 @@ export function scrollToSection(id) {
 
 /**
  * Lenis smooth scrolling — mounted once at the App root.
- * Disabled entirely for prefers-reduced-motion users.
+ * Disabled for prefers-reduced-motion users and on touch devices.
  * Modal scroll-locks (body overflow:hidden) automatically stop/start Lenis.
  */
 export default function useLenis() {
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    // Touch devices keep native (GPU-composited) scrolling: Lenis' per-frame
+    // JS loop only adds lag and fights momentum scrolling on phones.
+    if (window.matchMedia("(pointer: coarse), (hover: none)").matches) return;
 
     const instance = new Lenis({
       lerp: 0.095, /* v35 — a touch more glide; still snappy, never floaty */
