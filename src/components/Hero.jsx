@@ -34,17 +34,25 @@ function useReady() {
   return ready;
 }
 
-/** "3d" | "still" (reduced motion: robot shown in a calm pose) | "static" (no WebGL / low power). */
+/** "3d" | "still" (one rendered frame, no render loop) | "static" (no WebGL).
+ *  Phones/tablets get "still": the robot is drawn once, so scrolling stays
+ *  smooth. Weak or data-saver devices skip WebGL entirely. */
 function pick3DMode() {
   if (typeof window === "undefined") return "static";
-  if ((navigator.deviceMemory || 8) <= 2) return "static";
+  const mq = (q) => window.matchMedia(q).matches;
+  const mem = navigator.deviceMemory || 8;
+  const cores = navigator.hardwareConcurrency || 8;
+  if (mem <= 2 || navigator.connection?.saveData) return "static";
   try {
     const c = document.createElement("canvas");
     if (!(c.getContext("webgl2") || c.getContext("webgl"))) return "static";
   } catch {
     return "static";
   }
-  return window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "still" : "3d";
+  const handheld = mq("(max-width: 1023px)") || mq("(pointer: coarse)");
+  if (handheld && (mem < 4 || cores < 4)) return "static";
+  if (handheld || mq("(prefers-reduced-motion: reduce)")) return "still";
+  return "3d";
 }
 
 /** Cycles through roles with a soft slide/blur swap (reduced motion: first role only). */
@@ -63,7 +71,7 @@ function RoleRotator({ roles }) {
   );
 }
 
-const TECH = [
+const DEFAULT_TECH = [
   { name: "React", c: "#61dafb" },
   { name: "Node.js", c: "#4ade80" },
   { name: "Firebase", c: "#fbbf24" },
@@ -72,7 +80,7 @@ const TECH = [
   { name: "SQL", c: "#a78bfa" },
 ];
 
-const STATS = [
+const DEFAULT_STATS = [
   { num: 4, decimals: 1, label: "CGPA" },
   { num: 4, suffix: "+", label: "Apps shipped" },
   { num: 2, label: "Live deploys" },
@@ -96,6 +104,9 @@ export default function Hero() {
   const magneticTalk = useMagnetic();
   const parallaxRef = useScrollParallax({ rate: 0.06, fade: 0.5, blur: 0 });
 
+  // admin → Content → "Hero stats" / "Hero tech chips"; bundled defaults otherwise
+  const TECH = personal.heroTech?.length ? personal.heroTech : DEFAULT_TECH;
+  const STATS = personal.heroStats?.length ? personal.heroStats : DEFAULT_STATS;
   const [first, ...rest] = personal.name.split(" ");
   const roles = (personal.roles?.length ? personal.roles : ["Full Stack Developer"]).slice(0, 5);
   const sectionRef = useRef(null);
@@ -155,7 +166,7 @@ export default function Hero() {
 
           <ul className="mt-5 flex max-w-[34rem] flex-wrap gap-2" style={{ "--d": "0.3s" }} aria-label="Tech I ship with">
             {TECH.map((t) => (
-              <li key={t.name} className="tech-chip" style={{ "--c": t.c }}>
+              <li key={t.name} className="tech-chip" style={{ "--c": t.c || t.color || "#4ade80" }}>
                 <span className="tech-dot" aria-hidden="true" />
                 {t.name}
               </li>
@@ -209,7 +220,7 @@ export default function Hero() {
             {STATS.map((s, i) => (
               <div key={s.label} className="stat-glass">
                 <p className="font-display text-2xl font-semibold tracking-tight text-text-primary">
-                  <StatValue num={s.num} decimals={s.decimals || 0} suffix={s.suffix || ""} delay={500 + i * 90} />
+                  <StatValue num={Number(s.num) || 0} decimals={Number(s.decimals) || 0} suffix={s.suffix || ""} delay={500 + i * 90} />
                 </p>
                 <p className="mt-0.5 whitespace-nowrap text-xs text-text-muted">{s.label}</p>
               </div>
@@ -225,11 +236,15 @@ export default function Hero() {
           ) : (
             <SceneBoundary fallback={<div className="orb-fallback hero-clean-orb" />}>
               {!sceneReady && <div className="robot-skeleton"><span>booting robot…</span></div>}
-              <Suspense fallback={null}>
-                <div className={`absolute inset-0 transition-opacity duration-1000 ${sceneReady ? "opacity-100" : "opacity-0"}`}>
-                  <RobotScene still={mode === "still"} onReady={() => setSceneReady(true)} />
-                </div>
-              </Suspense>
+              {/* boot the 3D scene only after the splash lifts — it no longer
+                  competes with the intro for the main thread / GPU */}
+              {ready && (
+                <Suspense fallback={null}>
+                  <div className={`absolute inset-0 transition-opacity duration-1000 ${sceneReady ? "opacity-100" : "opacity-0"}`}>
+                    <RobotScene still={mode === "still"} onReady={() => setSceneReady(true)} />
+                  </div>
+                </Suspense>
+              )}
             </SceneBoundary>
           )}
           {mode === "3d" && sceneReady && <RobotHud />}
