@@ -3850,3 +3850,26 @@ main p a:not([class*="btn"]):not([class*="rounded"]):hover { background-size: 10
   .ambient-orbs i, .text-gradient-indigo, .text-gradient-cyan { animation: none; }
   main section img, .ico-tile, .grad-line { animation: none !important; }
 }
+
+/* ── Mobile / touch performance pass ─────────────────────────────────────────
+   Phones paid for desktop-only polish: a full-screen feTurbulence noise layer,
+   three fixed 90px-blurred orbs animating forever, blurred hero auras,
+   scroll-driven clip-path image reveals and big backdrop blurs. Each one is a
+   full-viewport repaint per frame on a mobile GPU → scroll jank. */
+@media (max-width: 767px), (pointer: coarse) {
+  .noise-overlay { display: none; }
+  .ambient-orbs i { animation: none; filter: blur(48px); opacity: 0.08; }
+  .hero-aurora i { animation: none; filter: blur(44px); }
+  .text-gradient-indigo, .text-gradient-cyan { animation: none; }
+  main section img, .ico-tile, .grad-line { animation: none !important; }
+  .page-fade, .page-fade > main > :first-child { animation-duration: 0.3s; }
+}
+
+/* ── Mobile layout safety net ── */
+@media (max-width: 767px) {
+  html, body { overflow-x: clip; }
+  img, video, canvas, svg { max-width: 100%; }
+  main section { scroll-margin-top: 72px; }
+  h1, h2, h3 { overflow-wrap: anywhere; }
+  pre, code { white-space: pre-wrap; word-break: break-word; }
+}
