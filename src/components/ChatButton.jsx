@@ -1,10 +1,12 @@
 import { waNumber } from "../utils/whatsapp";
-import { useState, useEffect } from "react";
+import { lazy, Suspense, useState, useEffect } from "react";
 import { BotMessageSquare, X } from "lucide-react";
-import ChatBot from "./ChatBot";
 import { BrandWhatsApp } from "./icons/BrandIcons";
 import { usePortfolio } from "../hooks/usePortfolio";
 import "../styles/ChatButton.css";
+
+// chat panel + its knowledge base load on first open, not on page load
+const ChatBot = lazy(() => import("./ChatBot"));
 
 /* Floating action dock — WhatsApp + AI assistant, always visible.
    Enters once after the preloader lifts, then stays put while scrolling.
@@ -70,7 +72,11 @@ export default function ChatButton() {
         )}
       </div>
 
-      <ChatBot isOpen={isChatOpen} onClose={toggleChat} />
+      {(isChatOpen || seen) && (
+        <Suspense fallback={null}>
+          <ChatBot isOpen={isChatOpen} onClose={toggleChat} />
+        </Suspense>
+      )}
     </>
   );
 }
