@@ -49,7 +49,7 @@ function markSeen() {
    waves + "Hi there!" → "Welcome" flips up letter by letter below it →
    iris reveal into the site. Owns the ready handoff (html.is-ready +
    "sa:ready" fire as the iris opens). Click / key / Skip ends it early. */
-const TOTAL = 3900; // ms before the exit starts (CSS timeline in Splash.css matches)
+const TOTAL = 5400; // ms before the exit starts (CSS timeline in Splash.css matches)
 const EXIT = 650; // ms of the iris reveal
 
 function Robot() {
@@ -95,6 +95,9 @@ function Robot() {
 
       <g className="sp-head">
         <line x1="60" y1="9" x2="60" y2="19" stroke="#9aa5a0" strokeWidth="3" strokeLinecap="round" />
+        {/* glow halos are plain translucent shapes — no SVG/CSS filters, so
+            nothing re-rasterizes per frame on phones */}
+        <circle cx="60" cy="8" r="8" fill="#4ade80" opacity="0.18" />
         <circle className="sp-antenna" cx="60" cy="8" r="4.5" fill="#4ade80" />
         <rect x="56" y="62" width="8" height="10" rx="3" fill="#7d8984" />
         <rect x="28" y="19" width="64" height="47" rx="18" fill="url(#sp-metal)" />
@@ -104,6 +107,8 @@ function Robot() {
         <path className="sp-shine" d="M42 34 Q50 30.5 60 31" fill="none" stroke="#fff" strokeOpacity="0.35" strokeWidth="2" strokeLinecap="round" />
         <g className="sp-eyes">
           <g className="sp-look">
+            <ellipse cx="50" cy="41.5" rx="8" ry="8.5" fill="#4ade80" opacity="0.16" />
+            <ellipse cx="70" cy="41.5" rx="8" ry="8.5" fill="#4ade80" opacity="0.16" />
             <ellipse cx="50" cy="41.5" rx="5" ry="5.5" fill="#4ade80" />
             <ellipse cx="70" cy="41.5" rx="5" ry="5.5" fill="#4ade80" />
           </g>
