@@ -34,6 +34,25 @@ function useReady() {
   return ready;
 }
 
+/** True a beat after `ready`: the splash fade-out (~0.65s) finishes and the
+ *  browser is idle before the heavy 3D scene parses — no hitch mid-fade. */
+function useBootAfter(ready) {
+  const [boot, setBoot] = useState(false);
+  useEffect(() => {
+    if (!ready) return;
+    let idle = 0;
+    const t = setTimeout(() => {
+      if ("requestIdleCallback" in window) idle = window.requestIdleCallback(() => setBoot(true), { timeout: 600 });
+      else setBoot(true);
+    }, 700);
+    return () => {
+      clearTimeout(t);
+      if (idle) window.cancelIdleCallback(idle);
+    };
+  }, [ready]);
+  return boot;
+}
+
 /** "3d" | "still" (one rendered frame, no render loop) | "static" (no WebGL).
  *  Phones/tablets get "still": the robot is drawn once, so scrolling stays
  *  smooth. Weak or data-saver devices skip WebGL entirely. */
@@ -98,6 +117,7 @@ export default function Hero() {
   const { personal } = usePortfolio();
   const navigate = useNavigate();
   const ready = useReady();
+  const boot3D = useBootAfter(ready);
   const [mode] = useState(pick3DMode);
   const [sceneReady, setSceneReady] = useState(false);
   const magneticPrimary = useMagnetic();
@@ -238,7 +258,7 @@ export default function Hero() {
               {!sceneReady && <div className="robot-skeleton"><span>booting robot…</span></div>}
               {/* boot the 3D scene only after the splash lifts — it no longer
                   competes with the intro for the main thread / GPU */}
-              {ready && (
+              {boot3D && (
                 <Suspense fallback={null}>
                   <div className={`absolute inset-0 transition-opacity duration-1000 ${sceneReady ? "opacity-100" : "opacity-0"}`}>
                     <RobotScene still={mode === "still"} onReady={() => setSceneReady(true)} />
