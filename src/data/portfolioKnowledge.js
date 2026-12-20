@@ -1,9 +1,13 @@
 // Portfolio Knowledge Base for Chatbot Assistant
 // This file extracts and organizes all data from portfolio.js for the chatbot
 
-import { defaultProjects, defaultSkills, defaultPersonal, defaultExperience } from './portfolio.js';
+import * as bundled from './portfolio.js';
+import { getRuntimeContent, runtimeVersion } from './runtimeContent.js';
 
-export const portfolioKnowledge = {
+// Built from a data snapshot so the offline (rule-based) chatbot answers with
+// the same content the admin panel saved — not only the build-time bundle.
+function buildKnowledge({ defaultProjects, defaultSkills, defaultPersonal, defaultExperience }) {
+  return {
   // PERSONAL INFORMATION - Extract all fields
   personal: {
     name: defaultPersonal.name,
@@ -69,7 +73,7 @@ export const portfolioKnowledge = {
   contact: {
     email: defaultPersonal.email,
     phone: defaultPersonal.phone,
-    phone_formatted: `+92 ${defaultPersonal.phone.substring(1)}`,
+    phone_formatted: `+92 ${String(defaultPersonal.phone || "").substring(1)}`,
     linkedin: defaultPersonal.linkedin,
     github: defaultPersonal.github,
     location: defaultPersonal.location,
@@ -267,3 +271,27 @@ Feel free to send a message on WhatsApp or email for job opportunities, internsh
     outOfScope: `I'm specifically trained on Shoaib Arshad's professional portfolio and resume. Feel free to ask about his skills, projects (SpendSmart, Farooq Agencies), certifications, education (Riphah SE), or how to contact him!`,
   },
 };
+}
+
+export const portfolioKnowledge = buildKnowledge(bundled);
+
+let memo = { v: -1, kb: portfolioKnowledge };
+
+/** Knowledge for the current runtime snapshot (admin saves / /api/content). */
+export function getKnowledge() {
+  const rt = getRuntimeContent();
+  if (!rt) return portfolioKnowledge;
+  const v = runtimeVersion();
+  if (memo.v !== v) {
+    memo = {
+      v,
+      kb: buildKnowledge({
+        defaultPersonal: { ...bundled.defaultPersonal, ...(rt.personal || {}) },
+        defaultSkills: rt.skills ?? bundled.defaultSkills,
+        defaultProjects: Array.isArray(rt.projects) ? rt.projects : bundled.defaultProjects,
+        defaultExperience: Array.isArray(rt.experience) ? rt.experience : bundled.defaultExperience,
+      }),
+    };
+  }
+  return memo.kb;
+}
