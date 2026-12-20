@@ -1,4 +1,4 @@
-import { portfolioKnowledge } from "../data/portfolioKnowledge";
+import { getKnowledge } from "../data/portfolioKnowledge";
 
 // Keywords for different question categories
 const keywords = {
@@ -32,71 +32,71 @@ function findBestMatch(userMessage) {
 
   // Direct check for specific project names or topics to ensure high accuracy
   if (messageLower.includes("why") && (messageLower.includes("hire") || messageLower.includes("choose") || messageLower.includes("select") || messageLower.includes("recruit"))) {
-    const whyFAQ = portfolioKnowledge.faqs.find(f => f.question.toLowerCase().includes("why should i hire"));
+    const whyFAQ = getKnowledge().faqs.find(f => f.question.toLowerCase().includes("why should i hire"));
     if (whyFAQ) return whyFAQ;
   }
   if (messageLower.includes("database") || messageLower.includes("sql server") || messageLower.includes("oracle") || messageLower.includes("postgres") || messageLower.includes("mysql") || messageLower.includes("nosql")) {
-    const dbFAQ = portfolioKnowledge.faqs.find(f => f.question.toLowerCase().includes("databases"));
+    const dbFAQ = getKnowledge().faqs.find(f => f.question.toLowerCase().includes("databases"));
     if (dbFAQ) return dbFAQ;
   }
   if (messageLower.includes("who built") || messageLower.includes("who made") || messageLower.includes("who designed") || messageLower.includes("creator") || messageLower.includes("create this") || messageLower.includes("develop this")) {
-    const creatorFAQ = portfolioKnowledge.faqs.find(f => f.question.toLowerCase().includes("who built this"));
+    const creatorFAQ = getKnowledge().faqs.find(f => f.question.toLowerCase().includes("who built this"));
     if (creatorFAQ) return creatorFAQ;
   }
   if (messageLower.includes("swing") || messageLower.includes("flatdarklaf") || (messageLower.includes("java") && messageLower.includes("desktop"))) {
-    const swingFAQ = portfolioKnowledge.faqs.find(f => f.question.toLowerCase().includes("swing"));
+    const swingFAQ = getKnowledge().faqs.find(f => f.question.toLowerCase().includes("swing"));
     if (swingFAQ) return swingFAQ;
   }
   if (messageLower.includes("voice") || messageLower.includes("speech") || messageLower.includes("speak") || messageLower.includes("recognition")) {
-    const voiceFAQ = portfolioKnowledge.faqs.find(f => f.question.toLowerCase().includes("voice"));
+    const voiceFAQ = getKnowledge().faqs.find(f => f.question.toLowerCase().includes("voice"));
     if (voiceFAQ) return voiceFAQ;
   }
   if (messageLower.includes("how") && messageLower.includes("cgpa") && (messageLower.includes("get") || messageLower.includes("maintain") || messageLower.includes("achieve") || messageLower.includes("perfect"))) {
-    const cgpaFAQ = portfolioKnowledge.faqs.find(f => f.question.toLowerCase().includes("how did he get"));
+    const cgpaFAQ = getKnowledge().faqs.find(f => f.question.toLowerCase().includes("how did he get"));
     if (cgpaFAQ) return cgpaFAQ;
   }
   if (messageLower.includes("riphah")) {
-    const riphahFAQ = portfolioKnowledge.faqs.find(f => f.question.toLowerCase().includes("riphah"));
+    const riphahFAQ = getKnowledge().faqs.find(f => f.question.toLowerCase().includes("riphah"));
     if (riphahFAQ) return riphahFAQ;
   }
   if (messageLower.includes("custom") && (messageLower.includes("website") || messageLower.includes("web") || messageLower.includes("site") || messageLower.includes("dev"))) {
-    const customFAQ = portfolioKnowledge.faqs.find(f => f.question.toLowerCase().includes("custom website"));
+    const customFAQ = getKnowledge().faqs.find(f => f.question.toLowerCase().includes("custom website"));
     if (customFAQ) return customFAQ;
   }
   if (messageLower.includes("farooq") && (messageLower.includes("result") || messageLower.includes("impact") || messageLower.includes("outcome") || messageLower.includes("benefit") || messageLower.includes("metrics"))) {
-    const farooqResFAQ = portfolioKnowledge.faqs.find(f => f.question.toLowerCase().includes("results"));
+    const farooqResFAQ = getKnowledge().faqs.find(f => f.question.toLowerCase().includes("results"));
     if (farooqResFAQ) return farooqResFAQ;
   }
   if (messageLower.includes("farooq") || messageLower.includes("medical")) {
-    const farooqFAQ = portfolioKnowledge.faqs.find(f => f.question.toLowerCase().includes("farooq agencies."));
+    const farooqFAQ = getKnowledge().faqs.find(f => f.question.toLowerCase().includes("farooq agencies."));
     if (farooqFAQ) return farooqFAQ;
   }
   if (messageLower.includes("spendsmart") || (messageLower.includes("spend") && messageLower.includes("smart")) || messageLower.includes("finance") || messageLower.includes("expense")) {
-    const spendFAQ = portfolioKnowledge.faqs.find(f => f.question.toLowerCase().includes("spendsmart"));
+    const spendFAQ = getKnowledge().faqs.find(f => f.question.toLowerCase().includes("spendsmart"));
     if (spendFAQ) return spendFAQ;
   }
   if (messageLower.includes("school") || messageLower.includes("sms")) {
-    const smsFAQ = portfolioKnowledge.faqs.find(f => f.question.toLowerCase().includes("school"));
+    const smsFAQ = getKnowledge().faqs.find(f => f.question.toLowerCase().includes("school"));
     if (smsFAQ) return smsFAQ;
   }
   if (messageLower.includes("eshop") || messageLower.includes("e-shop")) {
-    const eshopFAQ = portfolioKnowledge.faqs.find(f => f.question.toLowerCase().includes("eshop"));
+    const eshopFAQ = getKnowledge().faqs.find(f => f.question.toLowerCase().includes("eshop"));
     if (eshopFAQ) return eshopFAQ;
   }
   if (messageLower.includes("cisco") || messageLower.includes("certificate") || messageLower.includes("certifications")) {
-    const certsFAQ = portfolioKnowledge.faqs.find(f => f.question.toLowerCase().includes("certifications"));
+    const certsFAQ = getKnowledge().faqs.find(f => f.question.toLowerCase().includes("certifications"));
     if (certsFAQ) return certsFAQ;
   }
   if (messageLower.includes("intern") || messageLower.includes("experience") || messageLower.includes("worked") || messageLower.includes("hub")) {
-    const expFAQ = portfolioKnowledge.faqs.find(f => f.question.toLowerCase().includes("experience"));
+    const expFAQ = getKnowledge().faqs.find(f => f.question.toLowerCase().includes("experience"));
     if (expFAQ) return expFAQ;
   }
   if (messageLower.includes("hire") || messageLower.includes("available") || messageLower.includes("job") || messageLower.includes("work")) {
-    const hireFAQ = portfolioKnowledge.faqs.find(f => f.question.toLowerCase().includes("hire"));
+    const hireFAQ = getKnowledge().faqs.find(f => f.question.toLowerCase().includes("hire"));
     if (hireFAQ) return hireFAQ;
   }
 
-  portfolioKnowledge.faqs.forEach((faq) => {
+  getKnowledge().faqs.forEach((faq) => {
     const questionLower = faq.question.toLowerCase();
     const answerLower = faq.answer.toLowerCase();
     let score = 0;
@@ -225,7 +225,7 @@ export function getChatbotResponse(userMessage) {
   const greetingPhrases = ["hi", "hello", "hey", "greetings", "good morning", "good afternoon", "good evening", "howdy", "hola", "hi there", "hello there", "salam", "assalam", "aoa"];
   const healthCheckPhrases = ["how are you", "how are you doing", "how is it going", "hows it going", "how are you today", "whats up", "what's up", "how do you do"];
   if (greetingPhrases.includes(queryClean) || isGreetingLike(userMessage)) {
-    return `Hello! 👋 I am **${portfolioKnowledge.personal.name}**'s AI Portfolio Assistant. How can I help you today?\n\nFeel free to ask me about:\n• 🚀 **Projects** (SpendSmart, Farooq Agencies, SMS, E-Shop)\n• 🏢 **Work Experience** (Frontend Intern at Developer Hub Corp)\n• 🎓 **Education** (Riphah SE, 4.0 CGPA)\n• 📜 **Certifications** (Cisco C++ & Cisco Advanced C++)\n• 📞 **Contact Information**`;
+    return `Hello! 👋 I am **${getKnowledge().personal.name}**'s AI Portfolio Assistant. How can I help you today?\n\nFeel free to ask me about:\n• 🚀 **Projects** (SpendSmart, Farooq Agencies, SMS, E-Shop)\n• 🏢 **Work Experience** (Frontend Intern at Developer Hub Corp)\n• 🎓 **Education** (Riphah SE, 4.0 CGPA)\n• 📜 **Certifications** (Cisco C++ & Cisco Advanced C++)\n• 📞 **Contact Information**`;
   }
 
   // 2. Health checks
@@ -247,7 +247,7 @@ export function getChatbotResponse(userMessage) {
 
   // 5. Bot Identity
   if (queryClean.includes("who are you") || queryClean.includes("what is your name") || queryClean.includes("who is this") || queryClean.includes("your name") || queryClean.includes("what are you")) {
-    return `I am the AI Assistant trained on **${portfolioKnowledge.personal.name}**'s resume data. My job is to answer questions about his skills, education, projects, certifications, and how to hire him.`;
+    return `I am the AI Assistant trained on **${getKnowledge().personal.name}**'s resume data. My job is to answer questions about his skills, education, projects, certifications, and how to hire him.`;
   }
 
   // Find FAQ match next
@@ -257,7 +257,7 @@ export function getChatbotResponse(userMessage) {
   }
 
   // Fallback direct check for specific project questions
-  for (const project of portfolioKnowledge.projects) {
+  for (const project of getKnowledge().projects) {
     const projectName = project.name.toLowerCase();
     if (messageLower.includes(projectName) || messageLower.includes(project.subtitle.toLowerCase()) || messageLower.includes(project.id.toLowerCase())) {
       return generateProjectResponse(project);
@@ -266,31 +266,31 @@ export function getChatbotResponse(userMessage) {
 
   // Direct fallback checks
   if (messageLower.includes("phone") || messageLower.includes("number") || messageLower.includes("whatsapp") || messageLower.includes("call")) {
-    return `You can reach Shoaib on WhatsApp or by call at: **${portfolioKnowledge.contact.phone}** (International: **${portfolioKnowledge.contact.phone_formatted}**)`;
+    return `You can reach Shoaib on WhatsApp or by call at: **${getKnowledge().contact.phone}** (International: **${getKnowledge().contact.phone_formatted}**)`;
   }
 
   if (messageLower.includes("email") || messageLower.includes("mail")) {
-    return `You can email Shoaib at: **${portfolioKnowledge.contact.email}**`;
+    return `You can email Shoaib at: **${getKnowledge().contact.email}**`;
   }
 
   if (messageLower.includes("linkedin")) {
-    return `Connect with Shoaib on LinkedIn: [linkedin.com/in/shoaib-arshad](${portfolioKnowledge.contact.linkedin})`;
+    return `Connect with Shoaib on LinkedIn: [linkedin.com/in/shoaib-arshad](${getKnowledge().contact.linkedin})`;
   }
 
   if (messageLower.includes("github")) {
-    return `Check out Shoaib's repositories on GitHub: [github.com/shoaibarshad80](${portfolioKnowledge.contact.github})`;
+    return `Check out Shoaib's repositories on GitHub: [github.com/shoaibarshad80](${getKnowledge().contact.github})`;
   }
 
   if (messageLower.includes("location") || messageLower.includes("where") || messageLower.includes("live")) {
-    return `Shoaib is based in **${portfolioKnowledge.location}**, Pakistan. He is open to remote roles globally and relocation if required.`;
+    return `Shoaib is based in **${getKnowledge().location}**, Pakistan. He is open to remote roles globally and relocation if required.`;
   }
 
   if (messageLower.includes("cgpa") || messageLower.includes("grade") || messageLower.includes("gpa")) {
-    return `Shoaib has maintained a perfect **${portfolioKnowledge.cgpa} / 4.0 CGPA** throughout his degree at Riphah International University.`;
+    return `Shoaib has maintained a perfect **${getKnowledge().cgpa} / 4.0 CGPA** throughout his degree at Riphah International University.`;
   }
 
   if (messageLower.includes("university") || messageLower.includes("riphah") || messageLower.includes("education") || messageLower.includes("degree")) {
-    return `Shoaib is pursuing a **${portfolioKnowledge.education.degree}** at **${portfolioKnowledge.education.institution}**. He is in the class of ${portfolioKnowledge.education.period} and maintains a perfect **${portfolioKnowledge.education.cgpa}** CGPA.`;
+    return `Shoaib is pursuing a **${getKnowledge().education.degree}** at **${getKnowledge().education.institution}**. He is in the class of ${getKnowledge().education.period} and maintains a perfect **${getKnowledge().education.cgpa}** CGPA.`;
   }
 
   if (messageLower.includes("skill") || messageLower.includes("expertise") || messageLower.includes("languages") || messageLower.includes("technologies") || messageLower.includes("frameworks")) {
@@ -301,14 +301,14 @@ export function getChatbotResponse(userMessage) {
     return `Shoaib's professional experience includes:
     
 **Frontend Developer Intern** at **Developer Hub Corporation** (Remote)
-*${portfolioKnowledge.experience[0]?.duration || "Mar 2023 – Apr 2026"}*
+*${getKnowledge().experience[0]?.duration || "Mar 2023 – Apr 2026"}*
 - Developed responsive React UI modules for E-Commerce and Prophecy Nexus platforms.
 - Built production-ready real-time video calling features and interactive calendar systems.
 - Awarded official internship certificate.`;
   }
 
   // Default response
-  return portfolioKnowledge.responses.outOfScope;
+  return getKnowledge().responses.outOfScope;
 }
 
 // Generate detailed project response
@@ -330,7 +330,7 @@ ${!project.live && !project.github ? "🔒 This project's code is private/client
 
 // Generate skills overview
 function generateSkillsResponse() {
-  const skills = portfolioKnowledge.skills;
+  const skills = getKnowledge().skills;
   
   let response = "Here is an overview of Shoaib's skills:\n\n";
   
@@ -357,35 +357,35 @@ export function getSuggestedQuestions() {
 
 // Get portfolio name for personalization
 export function getPortfolioName() {
-  return portfolioKnowledge.personal.name;
+  return getKnowledge().personal.name;
 }
 
 // Get complete contact info
 export function getContactInfo() {
-  return portfolioKnowledge.contact;
+  return getKnowledge().contact;
 }
 
 // Get all projects
 export function getAllProjects() {
-  return portfolioKnowledge.projects;
+  return getKnowledge().projects;
 }
 
 // Get all skills
 export function getAllSkills() {
-  return portfolioKnowledge.skills;
+  return getKnowledge().skills;
 }
 
 // Get education info
 export function getEducationInfo() {
-  return portfolioKnowledge.education;
+  return getKnowledge().education;
 }
 
 // Get experience
 export function getExperienceInfo() {
-  return portfolioKnowledge.experience;
+  return getKnowledge().experience;
 }
 
 // Get personal info
 export function getPersonalInfo() {
-  return portfolioKnowledge.personal;
+  return getKnowledge().personal;
 }
