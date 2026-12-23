@@ -97,8 +97,6 @@ export default function SiteLayout() {
     <PortfolioProvider>
       <div className="relative">
         <a href="#main" className="skip-link">Skip to content</a>
-        <div className="noise-overlay" />
-        <div className="ambient-orbs" aria-hidden="true"><i /><i /><i /></div>
         {settings.showPreloader === false ? <ReadyBroadcast /> : <Splash />}
         <RevealFallback />
         <ScrollToTop />

@@ -1,7 +1,10 @@
+import { shotSrc } from "../utils/shotSrc";
 import { BrandGitHub } from "./icons/BrandIcons";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { motion, useReducedMotion } from "framer-motion";
-import { ArrowRight, CircleCheckBig, ExternalLink, GitBranch, Pin, Rocket, Search, Star, X } from "lucide-react";
+import { CircleAlert, CircleCheckBig, ExternalLink, Search, X } from "lucide-react";
+import { Pin, Rocket, Workflow } from "./icons";
 import { usePortfolio } from "../hooks/usePortfolio";
 import { useGithubRepos } from "../hooks/useGithubRepos";
 import useSiteSettings from "../hooks/useSiteSettings";
@@ -9,6 +12,7 @@ import { applyRepoSettings, orderArchive } from "../data/githubRepos";
 import TechIcon from "./TechIcon";
 import SectionHeader from "./motion/SectionHeader";
 import { EASE_OUT } from "./motion/ease";
+import "../styles/CaseStudy.css";
 
 /* ─────────────────────────────────────────────────────────────────────────────
    Bento project cards — real screenshots where they exist (Farooq Agencies,
@@ -61,15 +65,6 @@ function useTilt() {
 }
 
 /* ── Visual header per project — consistent 16:9 (v24) ─────────────────── */
-// Screenshot source resolution (v42 — Supabase-ready): entries can be bare
-// repo filenames ("eshop-home.webp" → /screenshots/…), repo paths
-// ("/screenshots/…" or "/uploads/…"), or ABSOLUTE URLs (Supabase Storage CDN,
-// external hosts) — only bare names get the /screenshots/ prefix.
-const shotSrc = (shot) =>
-  /^(https?:)?\/\//i.test(shot || "") || /^(data|blob):/i.test(shot || "") || (shot || "").startsWith("/")
-    ? shot
-    : `/screenshots/${shot}`;
-
 function ProjectVisual({ project }) {
   const shot = project.screenshots?.[0];
   if (shot) {
@@ -124,74 +119,90 @@ function ProjectVisual({ project }) {
    features and the full stack. Falls back to the legacy details list when a
    project has no caseStudy object. Exported for reuse (Home featured strip).
    ──────────────────────────────────────────────────────────────────────────── */
+function ModalHeading({ icon: Icon, children }) {
+  return (
+    <h3 className="cs-h">
+      {Icon && <span className="cs-h-ico" aria-hidden="true"><Icon size={15} /></span>}
+      {children}
+    </h3>
+  );
+}
+
 export function CaseStudyModal({ project, onClose }) {
   const [imgIdx, setImgIdx] = useState(0);
   const dialogRef = useRef(null);
+  const reduced = useReducedMotion();
 
   useEffect(() => {
     const onKey = (e) => { if (e.key === "Escape") onClose(); };
     document.addEventListener("keydown", onKey);
-    document.body.style.overflow = "hidden";
-    // Focus the dialog for keyboard users
-    setTimeout(() => dialogRef.current?.focus(), 30);
-    return () => { document.removeEventListener("keydown", onKey); document.body.style.overflow = ""; };
+    return () => document.removeEventListener("keydown", onKey);
   }, [onClose]);
+
+  // scroll lock + focus in/out, once per open (preventScroll: the page behind
+  // must not jump)
+  useEffect(() => {
+    const opener = document.activeElement;
+    document.body.style.overflow = "hidden";
+    dialogRef.current?.focus({ preventScroll: true });
+    return () => {
+      document.body.style.overflow = "";
+      opener?.focus?.({ preventScroll: true });
+    };
+  }, []);
 
   const screenshots = project.screenshots || [];
   const cs = project.caseStudy;
+  const meta = project.ghMeta;
+  const overview = project.description || project.tagline;
+  // GitHub cards reuse the repo description as tagline — don't print it twice
+  const headline = project.tagline && project.tagline !== overview ? project.tagline : null;
 
-  return (
-    <div
-      className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-4"
-      onClick={onClose}
-      role="dialog"
-      aria-modal="true"
-      aria-label={`${project.title} case study`}
-    >
-      <div className="absolute inset-0 bg-black/80 backdrop-blur-md" />
-      <div
+  // Portal: page wrappers create their own stacking context, which used to
+  // trap the dialog under the navbar and hide its title + close button.
+  return createPortal(
+    <div className="cs-root" onClick={onClose} style={{ "--acc": project.accentHex }}>
+      <div className="cs-backdrop" aria-hidden="true" />
+      <motion.div
         ref={dialogRef}
         tabIndex={-1}
-        className="relative z-10 w-full max-w-3xl max-h-[92vh] overflow-y-auto rounded-2xl bg-bg-card border border-border-mid shadow-[0_40px_90px_-20px_rgba(0,0,0,0.85)] focus:outline-none"
+        role="dialog"
+        aria-modal="true"
+        aria-label={`${project.title} case study`}
+        className={`cs-panel ${cs || project.features?.length ? "" : "is-compact"}`}
         onClick={(e) => e.stopPropagation()}
+        initial={reduced ? {} : { opacity: 0, y: 24, scale: 0.98 }}
+        animate={reduced ? {} : { y: 0 }}
+        transition={{ duration: 0.32, ease: EASE_OUT }}
       >
-        {/* Header */}
-        <div className="sticky top-0 z-10 bg-bg-card/95 backdrop-blur-md border-b border-border-subtle px-5 sm:px-7 py-5 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-4 min-w-0">
-            <span className="project-num flex-shrink-0">{project.num} /</span>
-            <div className="min-w-0">
-              <h2 className="font-display font-bold text-lg sm:text-xl text-text-primary leading-tight truncate">{project.title}</h2>
-              <p className="font-mono text-[11px] text-text-muted mt-0.5 truncate">{project.subtitle}</p>
-            </div>
+        <header className="cs-head">
+          <div className="min-w-0">
+            <h2 className="cs-title font-display">{project.title}</h2>
+            <p className="cs-subtitle">{project.subtitle}</p>
           </div>
-          <button onClick={onClose} aria-label="Close case study" className="w-9 h-9 flex-shrink-0 rounded-lg bg-bg-hover flex items-center justify-center text-text-muted hover:text-text-primary hover:border hover:border-border-bright transition-colors">
-            <X size={14} strokeWidth={2.5} aria-hidden="true" />
+          <button type="button" onClick={onClose} aria-label="Close case study" className="cs-close">
+            <X size={18} aria-hidden="true" />
           </button>
-        </div>
+        </header>
 
-        <div className="px-5 sm:px-7 py-6 space-y-9">
-          {/* Screenshot gallery */}
+        <div className="cs-scroll" data-lenis-prevent>
           {screenshots.length > 0 && (
-            <div>
-              <div className="rounded-xl overflow-hidden border border-border-subtle bg-bg-primary aspect-video">
-                <img
-                  src={shotSrc(screenshots[imgIdx])}
-                  alt={`${project.title} screenshot ${imgIdx + 1}`}
-                  className="w-full h-full object-cover object-top"
-                  loading="lazy"
-                />
+            <div className="cs-gallery">
+              <div className="cs-shot">
+                <img src={shotSrc(screenshots[imgIdx])} alt={`${project.title} screenshot ${imgIdx + 1}`} decoding="async" />
               </div>
               {screenshots.length > 1 && (
-                <div className="flex gap-2 mt-3 flex-wrap" role="group" aria-label="Screenshots">
+                <div className="cs-thumbs" role="group" aria-label="Screenshots">
                   {screenshots.map((ss, i) => (
                     <button
-                      key={i}
+                      key={ss}
+                      type="button"
                       onClick={() => setImgIdx(i)}
                       aria-label={`View screenshot ${i + 1}`}
                       aria-pressed={i === imgIdx}
-                      className={`w-14 h-9 rounded-lg overflow-hidden border transition-all ${i === imgIdx ? "border-accent-indigo" : "border-border-subtle opacity-60 hover:opacity-100"}`}
+                      className="cs-thumb"
                     >
-                      <img src={shotSrc(ss)} alt="" className="w-full h-full object-cover" loading="lazy" />
+                      <img src={shotSrc(ss)} alt="" loading="lazy" />
                     </button>
                   ))}
                 </div>
@@ -199,298 +210,207 @@ export function CaseStudyModal({ project, onClose }) {
             </div>
           )}
 
-          {/* Tagline */}
-          <div className="flex items-center gap-3">
-            <div className="w-1 h-11 rounded-full flex-shrink-0" style={{ background: `linear-gradient(180deg, ${project.accentHex}, transparent)` }} />
-            <p className="font-display text-lg text-text-primary font-medium leading-snug">{project.tagline}</p>
-          </div>
+          <div className="cs-grid">
+            <div className="cs-main">
+              <section>
+                {headline && <p className="cs-lead font-display">{headline}</p>}
+                <p className="cs-text">{overview}</p>
+              </section>
 
-          {/* Metrics strip */}
-          {cs?.metrics?.length > 0 && (
-            <div className="grid grid-cols-3 gap-3">
-              {cs.metrics.map((m) => (
-                <div key={m.label} className="rounded-xl border border-border-subtle bg-bg-secondary px-3 py-4 text-center">
-                  <div className="font-display font-bold text-xl sm:text-2xl text-gradient-indigo leading-none">{m.value}</div>
-                  <div className="font-mono text-[10px] text-text-muted uppercase tracking-wide mt-2 leading-relaxed">{m.label}</div>
-                </div>
-              ))}
+              {cs?.metrics?.length > 0 && (
+                <dl className="cs-metrics">
+                  {cs.metrics.map((m) => (
+                    <div key={m.label}>
+                      <dd className="font-display">{m.value}</dd>
+                      <dt>{m.label}</dt>
+                    </div>
+                  ))}
+                </dl>
+              )}
+
+              {cs?.problem && (
+                <section>
+                  <ModalHeading icon={CircleAlert}>The problem</ModalHeading>
+                  <p className="cs-text">{cs.problem}</p>
+                </section>
+              )}
+
+              {cs?.approach?.length > 0 && (
+                <section>
+                  <ModalHeading icon={Workflow}>How I built it</ModalHeading>
+                  <ol className="cs-steps">
+                    {cs.approach.map((step, i) => (
+                      <li key={i}>
+                        <span className="cs-step-n" aria-hidden="true">{i + 1}</span>
+                        <p className="cs-text">{step}</p>
+                      </li>
+                    ))}
+                  </ol>
+                </section>
+              )}
+
+              {cs?.outcome?.length > 0 && (
+                <section>
+                  <ModalHeading icon={Rocket}>The result</ModalHeading>
+                  <ul className="cs-results">
+                    {cs.outcome.map((item, i) => (
+                      <li key={i}>
+                        <CircleCheckBig size={17} aria-hidden="true" />
+                        <p className="cs-text">{item}</p>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
             </div>
-          )}
 
-          {/* v32 — GitHub repository metadata (synced cards): stars / forks /
-              language / last push, straight from the API snapshot */}
-          {project.ghMeta && (
-            <div>
-              <h4 className="font-mono text-[10px] text-text-muted uppercase tracking-[0.18em] mb-3">Repository</h4>
-              <div className="rounded-xl border border-border-subtle bg-bg-secondary px-4 py-3.5">
-                <div className="flex flex-wrap gap-x-5 gap-y-2 font-mono text-[11px] text-text-secondary">
-                  <span className="flex items-center gap-1.5">
-                    <Star size={12} strokeWidth={2} aria-hidden="true" />
-                    {project.ghMeta.stars} stars
-                  </span>
-                  <span className="flex items-center gap-1.5">
-                    <GitBranch size={12} strokeWidth={2} aria-hidden="true" />
-                    {project.ghMeta.forks} forks
-                  </span>
-                  <span className="flex items-center gap-1.5">
-                    <span className="w-2 h-2 rounded-full flex-shrink-0" style={{ background: project.accentHex }} />
-                    {project.ghMeta.language}
-                  </span>
-                  {project.ghMeta.pushedAt && (
-                    <span>updated {new Date(project.ghMeta.pushedAt).toLocaleDateString("en-US", { year: "numeric", month: "short" })}</span>
-                  )}
-                </div>
-                {project.ghMeta.topics?.length > 0 && (
-                  <div className="flex flex-wrap gap-1.5 mt-2.5">
-                    {project.ghMeta.topics.map((t) => (
-                      <span key={t} className="font-mono text-[10px] px-2 py-0.5 rounded-md border border-border-mid text-text-muted">#{t}</span>
+            <aside className="cs-side">
+              {project.stack?.length > 0 && (
+                <section>
+                  <h3 className="cs-side-h">Built with</h3>
+                  <div className="cs-chips">
+                    {project.stack.map((t) => (
+                      <span key={t}><TechIcon name={t} className="w-4 h-4 shrink-0" />{t}</span>
                     ))}
                   </div>
-                )}
-              </div>
-            </div>
-          )}
+                </section>
+              )}
 
-          {/* Problem → Approach → Outcome */}
-          {cs ? (
-            <>
-              <div>
-                <h4 className="font-mono text-[10px] text-text-muted uppercase tracking-[0.18em] mb-3 flex items-center gap-2">
-                  <span className="w-1.5 h-1.5 rounded-full bg-accent-indigo" /> The Problem
-                </h4>
-                <p className="font-body text-text-secondary text-sm leading-relaxed">{cs.problem}</p>
-              </div>
+              {project.features?.length > 0 && (
+                <section>
+                  <h3 className="cs-side-h">Key features</h3>
+                  <ul className="cs-features">
+                    {project.features.map((f) => <li key={f}>{f}</li>)}
+                  </ul>
+                </section>
+              )}
 
-              <div>
-                <h4 className="font-mono text-[10px] text-text-muted uppercase tracking-[0.18em] mb-3 flex items-center gap-2">
-                  <span className="w-1.5 h-1.5 rounded-full bg-accent-cyan" /> The Approach
-                </h4>
-                <ul className="space-y-2.5">
-                  {cs.approach.map((step, i) => (
-                    <li key={i} className="flex items-start gap-3 font-body text-sm text-text-secondary leading-relaxed">
-                      <span className="mt-0.5 w-5 h-5 rounded-md bg-accent-cyan/10 border border-accent-cyan/25 font-mono text-[9px] text-accent-cyan flex items-center justify-center flex-shrink-0">{String(i + 1).padStart(2, "0")}</span>
-                      {step}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-
-              <div>
-                <h4 className="font-mono text-[10px] text-text-muted uppercase tracking-[0.18em] mb-3 flex items-center gap-2">
-                  <span className="w-1.5 h-1.5 rounded-full bg-accent-indigo" /> The Outcome
-                </h4>
-                <ul className="space-y-2.5">
-                  {cs.outcome.map((item, i) => (
-                    <li key={i} className="flex items-start gap-3 font-body text-sm text-text-secondary leading-relaxed">
-                      <CircleCheckBig size={15} strokeWidth={2.5} className="mt-0.5 flex-shrink-0" aria-hidden="true" />
-                      {item}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </>
-          ) : (
-            /* Legacy fallback — skipped for GitHub-synced cards (their tagline
-               block above already carries the repo description verbatim) */
-            project.source !== "github" && (
-              <p className="font-body text-text-secondary leading-relaxed">{project.description}</p>
-            )
-          )}
-
-          {/* Key features */}
-          {project.features?.length > 0 && (
-            <div>
-              <h4 className="font-mono text-[10px] text-text-muted uppercase tracking-[0.18em] mb-3.5">Key Features</h4>
-              <div className="grid sm:grid-cols-2 gap-x-6 gap-y-2">
-                {project.features.map((f) => (
-                  <div key={f} className="flex items-start gap-2.5 font-body text-[13px] text-text-secondary">
-                    <span className="mt-[7px] w-1 h-1 rounded-full flex-shrink-0" style={{ background: project.accentHex }} />
-                    {f}
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* Stack */}
-          <div>
-            <h4 className="font-mono text-[10px] text-text-muted uppercase tracking-[0.18em] mb-3">Tech Stack</h4>
-            <div className="flex flex-wrap gap-2">
-              {project.stack.map((t) => (
-                <span key={t} className="inline-flex items-center gap-1.5 font-mono text-xs px-3 py-1.5 rounded-lg border" style={{ color: project.accentHex + "cc", borderColor: project.accentHex + "30", background: project.accentHex + "08" }}>
-                  <TechIcon name={t} className="w-4 h-4 shrink-0" />
-                  {t}
-                </span>
-              ))}
-            </div>
-          </div>
-
-          {/* Links */}
-          <div className="flex flex-wrap gap-3 pt-1 pb-1">
-            {project.live && (
-              <a href={project.live} target="_blank" rel="noreferrer"
-                className="btn-primary px-5 py-2.5 rounded-xl text-sm font-display font-medium flex items-center gap-2 group glow-on-hover">
-                <ExternalLink size={14} strokeWidth={2} className="transition-transform group-hover:scale-110" aria-hidden="true" />
-                Visit Live Site
-              </a>
-            )}
-            {project.github && (
-              <a href={project.github} target="_blank" rel="noreferrer"
-                className={`${project.live ? "btn-ghost" : "btn-primary"} px-5 py-2.5 rounded-xl text-sm font-display font-medium flex items-center gap-2 group glow-on-hover`}>
-                <BrandGitHub size={14} className="transition-transform group-hover:scale-110" />
-                View Source
-              </a>
-            )}
-            {!project.live && !project.github && (
-              <span className="font-mono text-xs text-text-muted self-center">Source & demo not publicly available (client deployment)</span>
-            )}
+              {meta && (
+                <section>
+                  <h3 className="cs-side-h">Repository</h3>
+                  <dl className="cs-facts">
+                    <div><dt>Language</dt><dd>{meta.language}</dd></div>
+                    <div><dt>Stars</dt><dd>{meta.stars}</dd></div>
+                    <div><dt>Forks</dt><dd>{meta.forks}</dd></div>
+                    {meta.pushedAt && (
+                      <div><dt>Updated</dt><dd>{new Date(meta.pushedAt).toLocaleDateString("en-US", { year: "numeric", month: "short" })}</dd></div>
+                    )}
+                  </dl>
+                </section>
+              )}
+            </aside>
           </div>
         </div>
-      </div>
-    </div>
+
+        <footer className="cs-foot">
+          {project.live && (
+            <a href={project.live} target="_blank" rel="noreferrer" className="btn-primary cs-btn">
+              <ExternalLink size={16} aria-hidden="true" />
+              Visit live site
+            </a>
+          )}
+          {project.github && (
+            <a href={project.github} target="_blank" rel="noreferrer" className={`${project.live ? "btn-ghost" : "btn-primary"} cs-btn`}>
+              <BrandGitHub size={16} />
+              View source
+            </a>
+          )}
+          {!project.live && !project.github && (
+            <p className="cs-private">Source and demo are private (client deployment).</p>
+          )}
+        </footer>
+      </motion.div>
+    </div>,
+    document.body,
   );
 }
 
 /* ─── Bento card (v24): alternating slide-in, spotlight border, 16:9 ──────
     Exported for reuse — Home's "Selected work" strip renders the same card. */
-export function ProjectCard({ project, onClick, index }) {
-  const [hovered, setHovered] = useState(false);
+/** Landing-page project: large screenshot, story beside it. */
+export function WorkRow({ project: p, onClick }) {
+  const tiltRef = useTilt();
+  const metrics = p.caseStudy?.metrics || [];
+  return (
+    <article className="work-row">
+      <button type="button" className="work-shot" onClick={onClick} aria-label={`Open ${p.title} case study`}>
+        <span ref={tiltRef} className="shot-tilt"><ProjectVisual project={p} /></span>
+      </button>
+      <div className="work-copy">
+        <h3 className="font-display">{p.title}</h3>
+        <p className="work-tag">{p.tagline}</p>
+        <p className="work-body">{p.caseStudy?.problem || p.description}</p>
+        {metrics.length > 0 && (
+          <dl className="work-metrics">
+            {metrics.map((m) => (
+              <div key={m.label}><dd className="font-display">{m.value}</dd><dt>{m.label}</dt></div>
+            ))}
+          </dl>
+        )}
+        <p className="work-stack">{p.stack.slice(0, 5).join(", ")}</p>
+        <div className="work-links">
+          <button type="button" onClick={onClick}>Read case study</button>
+          {p.live && <a href={p.live} target="_blank" rel="noreferrer">Visit site</a>}
+          {p.github && <a href={p.github} target="_blank" rel="noreferrer">View code</a>}
+        </div>
+      </div>
+    </article>
+  );
+}
+
+export function ProjectCard({ project: p, onClick, index }) {
   const tiltRef = useTilt();
   const reduced = useReducedMotion();
-  const fromLeft = index % 2 === 0;
+  const metrics = p.caseStudy?.metrics || [];
+  const stop = (e) => e.stopPropagation(); // links must not also open the card
 
   return (
     <motion.div
       className="min-h-0"
-      initial={reduced ? { opacity: 0 } : { opacity: 0, x: fromLeft ? -48 : 48, filter: "blur(6px)" }}
-      whileInView={reduced ? { opacity: 1 } : { opacity: 1, x: 0, filter: "blur(0px)" }}
+      initial={reduced ? {} : { y: 40 }}
+      whileInView={reduced ? {} : { y: 0 }}
       viewport={{ once: true, amount: 0.2 }}
       transition={{ duration: 0.6, ease: EASE_OUT, delay: (index % 2) * 0.08 }}
     >
-    <article
-      ref={tiltRef}
-      className="bento-card bento-tilt card-border-glow card-glow-border rounded-2xl p-5 sm:p-6 bg-bg-card flex flex-col gap-4 cursor-pointer group h-full"
-      style={{
-        "--acc": project.accentHex,
-        borderColor: hovered ? `${project.accentHex}40` : "rgb(var(--border-subtle))",
-        boxShadow: hovered ? `0 20px 48px -16px ${project.accentHex}22` : "",
-      }}
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
-      onClick={onClick}
-      role="button"
-      tabIndex={0}
-      onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onClick(); } }}
-      aria-label={`Open ${project.title} case study`}
-    >
-      <ProjectVisual project={project} />
-
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex items-center gap-2 min-w-0 flex-wrap">
-          <span className="project-num">{project.num} /</span>
-          {/* v34 — admin pin: pinned builds float to the top of the archive */}
-          {project.pinned && (
-            <span data-pinned="true" className="inline-flex items-center gap-1 rounded-full border border-amber-400/40 bg-amber-400/10 px-2 py-1 font-mono text-[9px] uppercase tracking-wider text-amber-300 leading-none" title="Pinned from the admin panel">
-              <Pin size={9} strokeWidth={2.5} aria-hidden="true" />
-              Pinned
-            </span>
-          )}
+      <article
+        ref={tiltRef}
+        className="proj-card bento-tilt group"
+        style={{ "--acc": p.accentHex }}
+        onClick={onClick}
+        role="button"
+        tabIndex={0}
+        onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); onClick(); } }}
+        aria-label={`Open ${p.title} case study`}
+      >
+        <ProjectVisual project={p} />
+        <div className="proj-head">
+          <h3 className="font-display">{p.title}</h3>
+          {p.pinned && <span data-pinned="true" className="proj-pin"><Pin size={16} aria-hidden="true" />Pinned</span>}
         </div>
-        <span
-          className="font-mono text-[10px] px-2.5 py-1 rounded-full border transition-all duration-300"
-          style={{
-            color: hovered ? project.accentHex : "rgb(var(--text-secondary))",
-            borderColor: hovered ? project.accentHex + "40" : "rgb(var(--border-mid))",
-            background: hovered ? project.accentHex + "08" : "transparent",
-          }}
-        >
-          {project.badge}
-        </span>
-      </div>
-
-      <div className="flex-1">
-        <h3
-          className="font-display font-bold text-xl text-text-primary mb-1.5 transition-colors duration-300"
-          style={{ color: hovered ? project.accentHex : "" }}
-        >
-          {project.title}
-        </h3>
-        <p className="font-body text-text-secondary/70 text-xs italic mb-3">{project.tagline}</p>
-        {/* v32: GitHub-synced cards already carry their copy in the tagline —
-            a body line would just repeat it verbatim. */}
-        {!(project.source === "github") && (
-          <p className="font-body text-text-secondary text-sm leading-relaxed line-clamp-2">
-            {project.caseStudy?.problem || project.description}
-          </p>
+        <p className="proj-tag">{p.tagline}</p>
+        {/* GitHub-synced cards already carry their copy in the tagline */}
+        {p.source !== "github" && <p className="proj-body">{p.caseStudy?.problem || p.description}</p>}
+        {metrics.length > 0 && (
+          <dl className="work-metrics">
+            {metrics.map((m) => (
+              <div key={m.label}><dd className="font-display">{m.value}</dd><dt>{m.label}</dt></div>
+            ))}
+          </dl>
         )}
-      </div>
-
-      {/* Case-study metrics */}
-      {project.caseStudy?.metrics?.length > 0 && (
-        <div className="flex gap-2">
-          {project.caseStudy.metrics.map((m) => (
-            <div key={m.label} className="flex-1 rounded-lg border border-border-subtle bg-bg-secondary px-2 py-2.5 text-center">
-              <div className="font-display font-bold text-sm leading-none" style={{ color: project.accentHex }}>{m.value}</div>
-              <div className="font-mono text-[10px] text-text-secondary mt-1 leading-tight">{m.label}</div>
-            </div>
-          ))}
+        <p className="work-stack">
+          {p.stack.slice(0, 5).join(", ")}{p.stack.length > 5 ? ` and ${p.stack.length - 5} more` : ""}
+        </p>
+        <div className="proj-foot">
+          <div className="work-links">
+            <button type="button" onClick={(e) => { stop(e); onClick(); }} aria-label={`Open ${p.title} case study`}>
+              {p.caseStudy ? "Read case study" : "Details"}
+            </button>
+            {p.live && <a href={p.live} target="_blank" rel="noreferrer" onClick={stop} aria-label={`Visit ${p.title} live site`}>Visit site</a>}
+            {p.github && <a href={p.github} target="_blank" rel="noreferrer" onClick={stop} aria-label={`View ${p.title} source on GitHub`}>View code</a>}
+          </div>
+          <span className="proj-meta">{[p.badge, p.date].filter(Boolean).join(", ")}</span>
         </div>
-      )}
-
-      <div className="flex flex-wrap gap-2">
-        {project.stack.slice(0, 4).map((tech) => (
-          <span key={tech} className="skill-chip font-mono text-[10px] px-2.5 py-1 rounded-md">
-            <TechIcon name={tech} className="chip-ico w-4 h-4" />
-            {tech}
-          </span>
-        ))}
-        {project.stack.length > 4 && (
-          <span className="font-mono text-[10px] px-2.5 py-1 rounded-md text-text-muted">+{project.stack.length - 4}</span>
-        )}
-      </div>
-
-      {/* v32 — clear action buttons on every card: Case Study / Details opens
-          the modal, Live and Code are real outbound links. All stop
-          propagation so the card's own click handler doesn't double-fire. */}
-      <div className="flex items-center gap-2 pt-3 border-t border-border-subtle flex-wrap">
-        <button
-          onClick={(e) => { e.stopPropagation(); onClick(); }}
-          aria-label={`Open ${project.title} case study`}
-          className="hit-expand font-mono text-[10px] font-semibold px-3.5 py-2.5 min-h-[38px] rounded-lg flex items-center gap-1.5 transition-all duration-300 hover:gap-2.5"
-          style={{ color: project.accentHex, border: `1px solid ${project.accentHex}55`, background: `${project.accentHex}12` }}
-        >
-          {project.caseStudy ? "Case Study" : "Details"}
-          <ArrowRight size={10} strokeWidth={2.5} aria-hidden="true" />
-        </button>
-        {project.live && (
-          <a
-            href={project.live}
-            target="_blank"
-            rel="noreferrer"
-            onClick={(e) => e.stopPropagation()}
-            aria-label={`Visit ${project.title} live site`}
-            className="hit-expand font-mono text-[10px] px-3.5 py-2.5 min-h-[38px] rounded-lg border border-border-mid text-text-secondary hover:text-accent-cyan hover:border-accent-cyan/50 transition-colors duration-300 flex items-center gap-1.5"
-          >
-            <ExternalLink size={10} strokeWidth={2} aria-hidden="true" />
-            Live
-          </a>
-        )}
-        {project.github && (
-          <a
-            href={project.github}
-            target="_blank"
-            rel="noreferrer"
-            onClick={(e) => e.stopPropagation()}
-            aria-label={`View ${project.title} source on GitHub`}
-            className="hit-expand font-mono text-[10px] px-3.5 py-2.5 min-h-[38px] rounded-lg border border-border-mid text-text-secondary hover:text-accent-indigo hover:border-accent-indigo/50 transition-colors duration-300 flex items-center gap-1.5"
-          >
-            <BrandGitHub size={11} />
-            Code
-          </a>
-        )}
-        <span className="ml-auto font-mono text-[10px] text-text-muted">{project.date}</span>
-      </div>
-    </article>
+      </article>
     </motion.div>
   );
 }
@@ -564,19 +484,14 @@ export default function Projects() {
         <div className="absolute inset-0 bg-gradient-to-b from-transparent via-accent-cyan/[0.015] to-transparent pointer-events-none" />
         <div className="container-x">
           <SectionHeader
-            index="03"
-            icon={Rocket}
-            tint="#5eead4"
-            label="Projects"
             title="Work that ships."
-            accent={["ships"]}
             subtitle={`${projects.length} case studies + ${ghCards.length} synced from GitHub — every card opens the full story. Pinned builds float to the top.`}
           />
 
           {/* Search + Filter */}
           <div className="animate-on-scroll mb-8 space-y-3" style={{ transitionDelay: "0.12s" }}>
             <div className="relative">
-              <Search size={16} strokeWidth={2} className="absolute left-4 top-1/2 -translate-y-1/2 text-text-muted" aria-hidden="true" />
+              <Search size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-text-muted" aria-hidden="true" />
               <input
                 type="search"
                 value={query}
@@ -591,7 +506,7 @@ export default function Projects() {
                   aria-label="Clear search"
                   className="absolute right-3 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full flex items-center justify-center text-text-muted hover:text-text-primary hover:bg-bg-hover transition-colors"
                 >
-                  <X size={12} strokeWidth={2.5} aria-hidden="true" />
+                  <X size={12} aria-hidden="true" />
                 </button>
               )}
             </div>
@@ -602,7 +517,7 @@ export default function Projects() {
                   key={s}
                   onClick={() => setActiveStack(s)}
                   aria-pressed={activeStack === s}
-                  className={`font-mono text-xs min-h-[40px] px-3.5 py-2 rounded-lg border transition-all ${
+                  className={`font-body text-xs min-h-[40px] px-3.5 py-2 rounded-lg border transition-all ${
                     activeStack === s
                       ? "bg-accent-indigo/15 text-accent-indigo border-accent-indigo/30"
                       : "text-text-muted border-border-mid hover:border-accent-indigo/40 hover:text-accent-indigo"
@@ -614,7 +529,7 @@ export default function Projects() {
               {allStacks.length > MAX_FILTERS && (
                 <button
                   onClick={() => setShowAllFilters((v) => !v)}
-                  className="font-mono text-[10px] px-3 py-1.5 rounded-lg border border-dashed border-border-mid text-text-muted hover:text-accent-indigo hover:border-accent-indigo/40 transition-all"
+                  className="font-body text-[13px] px-3 py-1.5 rounded-lg border border-dashed border-border-mid text-text-muted hover:text-accent-indigo hover:border-accent-indigo/40 transition-all"
                   aria-expanded={showAllFilters}
                 >
                   {showAllFilters ? "− less" : `+${allStacks.length - MAX_FILTERS} more`}
@@ -622,7 +537,7 @@ export default function Projects() {
               )}
             </div>
 
-            <div className="font-mono text-[10px] text-text-muted">
+            <div className="font-body text-[13px] text-text-muted">
               {filtered.length === all.length
                 ? `Showing all ${all.length} builds`
                 : `Showing ${filtered.length} of ${all.length} builds`}
@@ -638,7 +553,7 @@ export default function Projects() {
 
             {/* v32 — GitHub sync status, same honesty contract as the
                 GitHubActivity feed (stale data is never passed off as live) */}
-            <div className="font-mono text-[10px] text-text-muted flex items-center gap-1.5" data-testid="gh-sync-note">
+            <div className="font-body text-[13px] text-text-muted flex items-center gap-1.5" data-testid="gh-sync-note">
               <BrandGitHub size={11} />
               {stale
                 ? "GitHub archive — showing last synced data (API rate-limited right now)"
@@ -654,13 +569,13 @@ export default function Projects() {
               <p className="font-body text-sm text-text-muted mb-6">Try a different keyword or clear your filters.</p>
               <button
                 onClick={() => { setQuery(""); setActiveStack("All"); }}
-                className="btn-ghost px-5 py-2.5 rounded-xl font-mono text-xs"
+                className="btn-ghost px-5 py-2.5 rounded-xl font-body text-xs"
               >
                 Clear filters
               </button>
             </div>
           ) : (
-            <div className="grid md:grid-cols-2 gap-6 items-stretch">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch">
               {filtered.map((p, i) => (
                 <ProjectCard key={p.id} project={p} index={i} onClick={() => setSelected(p)} />
               ))}

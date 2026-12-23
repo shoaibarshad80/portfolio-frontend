@@ -40,7 +40,7 @@ export default function BackToTop() {
         visible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4 pointer-events-none"
       }`}
     >
-      <ArrowUp size={16} strokeWidth={2.5} className="transition-transform group-hover:-translate-y-0.5" aria-hidden="true" />
+      <ArrowUp size={16} className="transition-transform group-hover:-translate-y-0.5" aria-hidden="true" />
     </button>
   );
 }

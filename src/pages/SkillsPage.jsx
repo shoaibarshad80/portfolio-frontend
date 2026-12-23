@@ -1,3 +1,4 @@
+import { Database, LayoutDashboard, Monitor } from "../components/icons";
 import Skills from "../components/Skills";
 import PageNextNav from "../components/PageNextNav";
 import CrossLinkBand from "../components/CrossLinkBand";
@@ -10,7 +11,7 @@ import usePageSEO from "../hooks/usePageSEO";
       to what they actually produce, each linking to its proof + booking. ── */
 const CLUSTERS = [
   {
-    n: "01",
+    n: "01", Icon: LayoutDashboard,
     tint: "#4ade80",
     title: "Web platforms",
     builds: "React · Tailwind · Node · Firebase · Supabase",
@@ -18,16 +19,16 @@ const CLUSTERS = [
     link: { to: "/projects", label: "Farooq Agencies & SpendSmart" },
   },
   {
-    n: "02",
-    tint: "#34d399",
+    n: "02", Icon: Monitor,
+    tint: "#4ade80",
     title: "Desktop systems",
     builds: "Java · SQL Server · Oracle",
     out: "Offline-capable software for schools, labs and shops where the cloud isn't an option — installers, local databases, full CRUD.",
     link: { to: "/projects", label: "School Management System" },
   },
   {
-    n: "03",
-    tint: "#a3e635",
+    n: "03", Icon: Database,
+    tint: "#4ade80",
     title: "Data layer",
     builds: "Schema design · Queries · Firestore",
     out: "The invisible half of every build: normalized schemas, fast queries and sync rules that keep stock counts honest at 2am.",
@@ -51,7 +52,6 @@ export default function SkillsPage() {
       <section className="section-y relative" aria-label="What the toolkit builds">
         <div className="container-x">
           <header className="mb-10 max-w-2xl">
-            <p className="font-mono text-[10px] uppercase tracking-[0.25em] text-accent-cyan mb-3">02 — Toolkit → product</p>
             <h2 className="font-display font-bold text-3xl sm:text-4xl text-text-primary leading-tight">
               What these numbers <span className="text-gradient-indigo">turn into.</span>
             </h2>
@@ -64,25 +64,20 @@ export default function SkillsPage() {
               <Reveal key={c.n} delay={0.06 * i} className="h-full">
                 <article className="h-full rounded-2xl border border-border-subtle bg-bg-card p-6 flex flex-col transition-all duration-300 hover:-translate-y-1">
                   <div className="flex items-center justify-between mb-4">
-                    <span
-                      className="ico-tile flex h-9 w-9 items-center justify-center rounded-lg border font-mono text-[11px]"
-                      style={{ color: c.tint, borderColor: `${c.tint}38`, background: `${c.tint}12` }}
-                      aria-hidden="true"
-                    >
-                      {c.n}
+                    <span className="ico-tile" aria-hidden="true">
+                      <c.Icon size={24} />
                     </span>
-                    <span className="font-mono text-[9px] text-text-muted uppercase tracking-wider text-right">{c.builds}</span>
+                    <span className="font-body text-[13px] text-text-muted text-right">{c.builds}</span>
                   </div>
                   <h3 className="font-display font-semibold text-text-primary text-lg mb-2">{c.title}</h3>
                   <p className="font-body text-sm text-text-secondary leading-relaxed mb-5 flex-1">{c.out}</p>
                   <Link
                     to={c.link.to}
-                    className="inline-flex items-center gap-2 font-mono text-[11px] transition-colors group"
-                    style={{ color: c.tint }}
+                    className="inline-flex items-center gap-2 font-body text-sm text-accent-indigo transition-colors group"
                     aria-label={`${c.link.label} — see the proof`}
                   >
                     {c.link.label}
-                    <ArrowRight size={12} strokeWidth={2.5} className="transition-transform group-hover:translate-x-1" aria-hidden="true" />
+                    <ArrowRight size={12} className="transition-transform group-hover:translate-x-1" aria-hidden="true" />
                   </Link>
                 </article>
               </Reveal>
@@ -97,7 +92,7 @@ export default function SkillsPage() {
         text="The Services page bundles these clusters into six bookable services — each with deliverables, timelines and production proof attached."
         primary={{ to: "/services", label: "Book a service" }}
         ghost={{ to: "/projects", label: "See the projects" }}
-        tint="#a3e635"
+        tint="#4ade80"
       />
 
       <PageNextNav current="skills" />

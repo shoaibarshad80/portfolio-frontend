@@ -8,7 +8,7 @@ import {
   useMotionTemplate,
   useMotionValueEvent,
 } from "framer-motion";
-import { Milestone } from "lucide-react";
+
 import { usePortfolio } from "../hooks/usePortfolio";
 import { getLenis } from "../hooks/useLenis";
 import TimelineItem from "./TimelineItem";
@@ -42,8 +42,8 @@ import SectionHeader from "./motion/SectionHeader";
    ────────────────────────────────────────────────────────────────────────── */
 
 const SPINE_STOPS = [0, 0.34, 0.67, 1];
-const SPINE_RGB = ["rgb(34,197,94)", "rgb(168,85,247)", "rgb(45,212,191)", "rgb(52,211,153)"];
-const SPINE_HALO = ["rgba(34,197,94,0.4)", "rgba(168,85,247,0.4)", "rgba(45,212,191,0.4)", "rgba(52,211,153,0.4)"];
+const SPINE_RGB = ["rgb(34,197,94)", "rgb(134,239,172)", "rgb(74,222,128)", "rgb(52,211,153)"];
+const SPINE_HALO = ["rgba(34,197,94,0.4)", "rgba(134,239,172,0.4)", "rgba(74,222,128,0.4)", "rgba(52,211,153,0.4)"];
 
 /* One timeline row: node + connector + card, all scrubbed by scroll. */
 function JourneyRow({ step, index, reduced, onActive, registerRow }) {
@@ -71,10 +71,8 @@ function JourneyRow({ step, index, reduced, onActive, registerRow }) {
 
   // card materialization — two-way scrubbed
   const x = useTransform(smooth, [0, 1], [reduced ? 0 : dir === "left" ? -52 : 52, 0]);
-  const opacity = useTransform(smooth, [0, 0.75], [0, 1]);
+  const opacity = useTransform(smooth, [0, 0.75], [0.45, 1]);
   const scale = useTransform(smooth, [0, 1], [0.965, 1]);
-  const blur = useTransform(smooth, [0, 0.7], [reduced ? 0 : 6, 0]);
-  const filter = useMotionTemplate`blur(${blur}px)`;
 
   // node: ring fades in fast, then the milestone color fills it as the tip arrives
   const ringOpacity = useTransform(smooth, [0, 0.22], [0, 1]);
@@ -137,7 +135,7 @@ function JourneyRow({ step, index, reduced, onActive, registerRow }) {
       {/* card — materializes from its own side (scrubbed, not one-shot) */}
       <motion.div
         className={`pl-10 md:pl-0 ${dir === "left" ? "md:col-start-1 md:pr-2" : "md:col-start-2 md:pl-2"}`}
-        style={reduced ? undefined : { x, opacity, scale, filter }}
+        style={reduced ? undefined : { x, opacity, scale }}
       >
         <TimelineItem step={step} />
       </motion.div>
@@ -224,12 +222,7 @@ export default function Journey() {
     <section id="journey" ref={ref} className="section-y relative">
       <div className="container-x">
         <SectionHeader
-          index="04"
-          icon={Milestone}
-          tint="#34d399"
-          label="Journey"
           title="My journey so far."
-          accent={["journey"]}
           subtitle="From first semester to a live client deployment — every step shipped something real."
         />
 
@@ -247,7 +240,7 @@ export default function Journey() {
                 scaleY: reduced ? 1 : scaleY,
                 /* v24.1 chromatic spine — indigo → violet → cyan → emerald;
                    v27 — the glow tint follows the traveling tip */
-                background: "linear-gradient(to bottom, #22c55e, #4ade80 32%, #2dd4bf 66%, #34d399)",
+                background: "linear-gradient(to bottom, #22c55e, #4ade80 32%, #4ade80 66%, #4ade80)",
                 boxShadow: reduced ? "0 0 12px rgba(74, 222, 128, 0.5)" : spineGlow,
               }}
             />

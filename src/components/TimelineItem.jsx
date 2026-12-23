@@ -1,5 +1,5 @@
 import { useRef } from "react";
-import { GraduationCap, MonitorSmartphone, Layers, Briefcase, Rocket, Sparkles } from "lucide-react";
+import { GraduationCap, MonitorSmartphone, Layers, Briefcase, Rocket, Sparkles } from "./icons";
 import { TAG_GRADIENTS } from "./tagColors";
 import { motion, useScroll, useTransform, useReducedMotion } from "framer-motion";
 
@@ -81,7 +81,7 @@ export default function TimelineItem({ step }) {
           }}
           aria-hidden="true"
         >
-          <Icon className="w-5 h-5" strokeWidth={2.1} />
+          <Icon className="w-5 h-5" />
         </motion.span>
         <div className="min-w-0 flex-1">
           <div className="flex items-center justify-between gap-2 flex-wrap">
@@ -95,7 +95,7 @@ export default function TimelineItem({ step }) {
             {step.title}
           </h3>
           {location && (
-            <p className="font-mono text-[10px] text-text-muted mt-1 tracking-[0.06em] uppercase">
+            <p className="font-body text-[13px] text-text-muted mt-1 ">
               {location}
             </p>
           )}

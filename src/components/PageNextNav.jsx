@@ -14,10 +14,10 @@ import Reveal from "./motion/Reveal";
 
 const ORDER = [
   { key: "about", path: "/about", label: "About", hint: "Who I am & how I work", tint: "#4ade80" },
-  { key: "skills", path: "/skills", label: "Skills", hint: "The full toolkit, in numbers", tint: "#2dd4bf" },
+  { key: "skills", path: "/skills", label: "Skills", hint: "The full toolkit, in numbers", tint: "#4ade80" },
   { key: "projects", path: "/projects", label: "Projects", hint: "Every production build", tint: "#5eead4" },
-  { key: "services", path: "/services", label: "Services", hint: "Hire me — book a service", tint: "#a3e635" },
-  { key: "journey", path: "/journey", label: "Journey", hint: "2021 → now, milestone by milestone", tint: "#34d399" },
+  { key: "services", path: "/services", label: "Services", hint: "Hire me — book a service", tint: "#4ade80" },
+  { key: "journey", path: "/journey", label: "Journey", hint: "2021 → now, milestone by milestone", tint: "#4ade80" },
   { key: "certificates", path: "/certificates", label: "Certificates", hint: "Verified credentials & scans", tint: "#6ee7b7" },
   { key: "contact", path: "/contact", label: "Contact", hint: "Start a conversation", tint: "#4ade80" },
 ];
@@ -32,12 +32,12 @@ export default function PageNextNav({ current }) {
     <nav aria-label="Page navigation" className="container-x pb-6 pt-2">
       <Reveal className="border-t border-border-subtle pt-8 md:pt-10">
         <div className="flex items-center justify-between gap-4 mb-6">
-          <span className="font-mono text-[10px] uppercase tracking-[0.25em] text-text-muted">
+          <span className="font-body text-[13px] text-text-muted">
             Page {pos}
           </span>
           <Link
             to="/"
-            className="font-mono text-[10px] uppercase tracking-[0.25em] text-text-muted hover:text-accent-indigo transition-colors link-underline-effect"
+            className="font-body text-[13px] text-text-muted hover:text-accent-indigo transition-colors link-underline-effect"
           >
             Home
           </Link>
@@ -49,9 +49,9 @@ export default function PageNextNav({ current }) {
               to={prev.path}
               className="group flex items-center gap-4 rounded-2xl border border-border-subtle bg-bg-card px-5 py-5 transition-all duration-300 hover:-translate-y-1 hover:border-accent-indigo/40"
             >
-              <ArrowLeft size={18} strokeWidth={2} className="shrink-0 text-text-muted transition-all duration-300 group-hover:-translate-x-1 group-hover:text-accent-indigo" aria-hidden="true" />
+              <ArrowLeft size={18} className="shrink-0 text-text-muted transition-all duration-300 group-hover:-translate-x-1 group-hover:text-accent-indigo" aria-hidden="true" />
               <span className="min-w-0">
-                <span className="block font-mono text-[10px] uppercase tracking-widest text-text-muted mb-1">Previous</span>
+                <span className="block font-body text-[13px] text-text-muted mb-1">Previous</span>
                 <span className="block font-display font-semibold text-text-primary group-hover:text-accent-indigo transition-colors truncate">
                   {prev.label}
                 </span>
@@ -71,7 +71,7 @@ export default function PageNextNav({ current }) {
             >
               <span className="flex items-center justify-between gap-4">
                 <span className="min-w-0">
-                  <span className="block font-mono text-[10px] uppercase tracking-widest mb-1" style={{ color: next.tint }}>
+                  <span className="block font-body text-[13px] mb-1" style={{ color: next.tint }}>
                     Next — {next.hint}
                   </span>
                   <span className="block font-display font-bold text-lg text-text-primary transition-colors truncate">
@@ -83,7 +83,7 @@ export default function PageNextNav({ current }) {
                   style={{ borderColor: `${next.tint}55`, color: next.tint, background: `${next.tint}12` }}
                   aria-hidden="true"
                 >
-                  <ArrowRight size={16} strokeWidth={2.5} aria-hidden="true" />
+                  <ArrowRight size={16} aria-hidden="true" />
                 </span>
               </span>
             </Link>

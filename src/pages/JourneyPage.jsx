@@ -2,7 +2,7 @@ import Journey from "../components/Journey";
 import PageNextNav from "../components/PageNextNav";
 import CrossLinkBand from "../components/CrossLinkBand";
 import Reveal from "../components/motion/Reveal";
-import { Compass, GraduationCap, Briefcase, GitBranch } from "lucide-react";
+import { Compass, GraduationCap, Briefcase, GitBranch } from "../components/icons";
 import usePageSEO from "../hooks/usePageSEO";
 
 /* ── v29 enrichment: the forward half of the timeline — honest goals,
@@ -16,13 +16,13 @@ const NEXT = [
   },
   {
     Icon: Briefcase,
-    tint: "#34d399",
+    tint: "#4ade80",
     title: "More live clients",
     desc: "Growing the portfolio of deployed, revenue-affecting systems — the Farooq Agencies model: real businesses, production uptime, measurable impact.",
   },
   {
     Icon: GitBranch,
-    tint: "#2dd4bf",
+    tint: "#4ade80",
     title: "Contribute & document",
     desc: "More open-source contributions and written breakdowns of these builds — the same notes that power this site's case studies and the AI assistant.",
   },
@@ -44,8 +44,8 @@ export default function JourneyPage() {
       <section className="section-y relative" aria-label="What's next">
         <div className="container-x">
           <header className="mb-10 max-w-2xl">
-            <p className="font-mono text-[10px] uppercase tracking-[0.25em] text-accent-cyan mb-3 flex items-center gap-2">
-              <Compass size={13} strokeWidth={2} aria-hidden="true" /> 02 — The road ahead
+            <p className="font-body text-[13px] text-accent-cyan mb-3 flex items-center gap-2">
+              <Compass size={13} aria-hidden="true" /> The road ahead
             </p>
             <h2 className="font-display font-bold text-3xl sm:text-4xl text-text-primary leading-tight">
               The timeline is still <span className="text-gradient-indigo">being written.</span>
@@ -63,7 +63,7 @@ export default function JourneyPage() {
                     style={{ color: tint, borderColor: `${tint}38`, background: `${tint}12` }}
                     aria-hidden="true"
                   >
-                    <Icon size={19} strokeWidth={2} />
+                    <Icon size={19} />
                   </span>
                   <h3 className="font-display font-semibold text-text-primary text-[15px] mb-2">{title}</h3>
                   <p className="font-body text-sm text-text-secondary leading-relaxed">{desc}</p>
@@ -80,7 +80,7 @@ export default function JourneyPage() {
         text="Every past milestone ended in something shipped. Book a service and your project becomes the next entry on this timeline."
         primary={{ to: "/services", label: "Book a service" }}
         ghost={{ to: "/contact", label: "Just talk first" }}
-        tint="#a3e635"
+        tint="#4ade80"
       />
 
       <PageNextNav current="journey" />

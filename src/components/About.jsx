@@ -1,13 +1,13 @@
 import { waNumber } from "../utils/whatsapp";
 import { BrandGitHub, BrandLinkedIn, BrandWhatsApp } from "./icons/BrandIcons";
 import { useEffect, useRef, useState } from "react";
-import { GraduationCap, Rocket, Building2, Globe2, User } from "lucide-react";
+import { GraduationCap, Rocket, Building2, Globe2 } from "./icons";
 import { usePortfolio } from "../hooks/usePortfolio";
 import TechIcon from "./TechIcon";
 import Terminal from "./Terminal";
 import SectionHeader from "./motion/SectionHeader";
 
-export default function About() {
+export default function About({ brief = false }) {
   const { personal } = usePortfolio();
   const ref = useRef(null);
   const [imgError, setImgError] = useState(false);
@@ -36,12 +36,7 @@ export default function About() {
     <section id="about" ref={ref} className="section-y relative">
       <div className="container-x">
         <SectionHeader
-          index="01"
-          icon={User}
-          tint="#4ade80"
-          label="About"
           title="Building software that actually ships."
-          accent={["actually", "ships"]}
           subtitle="A 4.0 CGPA software engineering student who treats every project as a product — deployed, in use, or both."
         />
 
@@ -50,13 +45,13 @@ export default function About() {
           <div className="min-w-0">
             <div className="animate-on-scroll space-y-5 font-body text-text-secondary leading-relaxed text-[15px] sm:text-base max-w-[68ch]" style={{ transitionDelay: "0.1s" }}>
               <p>{personal.bio}</p>
-              <p>
+              {!brief && <p>
                 My core stack is React and Node.js, extended with Firebase for serverless deployments,
                 Microsoft SQL Server for relational data, and Tailwind CSS for design-precise interfaces.
                 On the desktop side I build Java + Swing systems with real database backends — the same
                 engineering discipline, a different runtime. What ties it all together is an obsession
                 with shipping: every project in my portfolio is deployed, in use, or both.
-              </p>
+              </p>}
               <p>
                 I'm actively looking for my next step — <span className="text-text-primary">internships, freelance work, or a junior full-time role</span> —
                 where I can grow under industry mentorship and contribute to meaningful, scalable products.
@@ -67,7 +62,7 @@ export default function About() {
             {/* Focus areas */}
             <div className="animate-on-scroll mt-8 flex flex-wrap gap-2.5" style={{ transitionDelay: "0.15s" }}>
               {focusAreas.map((area) => (
-                <span key={area} className="skill-chip font-mono text-[11px] px-3.5 py-2 rounded-lg">
+                <span key={area} className="skill-chip font-body text-[13px] px-3.5 py-2 rounded-lg">
                   <TechIcon name={area} className="chip-ico w-4 h-4" />
                   {area}
                 </span>
@@ -114,33 +109,29 @@ export default function About() {
               </div>
               <div className="avatar-status">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                <span className="font-mono text-[9px] text-white/85">Open to work</span>
+                <span className="font-body text-[13px] text-white/85">Open to work</span>
               </div>
             </div>
             <div className="text-center mt-7">
               <div className="font-display font-semibold text-text-primary text-lg leading-tight">{personal.name}</div>
-              <div className="font-mono text-[10px] text-text-muted mt-1.5 tracking-[0.14em] uppercase">{personal.location}</div>
+              <div className="font-body text-[13px] text-text-muted mt-1.5 ">{personal.location}</div>
             </div>
           </div>
         </div>
 
         {/* Highlight strip — full width band, kills the old column dead-space */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mt-10 lg:mt-12">
-          {highlights.map((h, i) => (
-            <div key={h.label} className="animate-on-scroll card-border-glow card-glow-border rounded-2xl p-5 bg-bg-card" style={{ transitionDelay: `${0.16 + 0.06 * i}s` }}>
-              <h.Icon className="w-5 h-5 text-accent-indigo mb-3" strokeWidth={1.8} aria-hidden="true" />
-              <div className="font-display font-semibold text-text-primary text-sm mb-1">{h.label}</div>
-              <div className="font-mono text-[10px] text-text-muted leading-relaxed">{h.sub}</div>
+        <div className="fact-strip">
+          {highlights.map((h) => (
+            <div key={h.label} className="fact">
+              <h.Icon className="w-8 h-8 mb-4" aria-hidden="true" />
+              <div className="font-display font-semibold text-text-primary text-lg leading-tight mb-1">{h.label}</div>
+              <div className="font-body text-[13px] text-text-muted leading-relaxed">{h.sub}</div>
             </div>
           ))}
         </div>
 
         {/* Interactive terminal — query the portfolio like a CLI */}
-        <div className="animate-on-scroll mt-10 lg:mt-12 max-w-3xl mx-auto">
-          <div className="flex items-center gap-3 mb-4">
-            <span className="font-mono text-[10px] text-accent-cyan/70 uppercase tracking-[0.18em]">Interactive</span>
-            <div className="h-px flex-1 max-w-24" style={{ background: "linear-gradient(to right, rgba(45,212,191,0.4), transparent)" }} />
-          </div>
+        {!brief && <div className="animate-on-scroll mt-10 lg:mt-12 max-w-3xl mx-auto">
           <p className="font-body text-text-secondary text-sm mb-4 max-w-xl">
             Prefer CLIs to contact forms? Query my portfolio like a terminal — try
             <code className="terminal-chip mx-1">skills</code>
@@ -150,7 +141,7 @@ export default function About() {
             <code className="terminal-chip mx-1">sudo hire shoaib</code>
           </p>
           <Terminal />
-        </div>
+        </div>}
       </div>
     </section>
   );

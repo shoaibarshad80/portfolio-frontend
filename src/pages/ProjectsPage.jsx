@@ -25,7 +25,7 @@ function ProjectStats() {
         {stats.map((s) => (
           <div key={s.l} className="rounded-2xl border border-border-subtle bg-bg-card px-4 py-6 text-center">
             <div className="font-display font-bold text-2xl sm:text-3xl text-gradient-indigo leading-none">{s.v}</div>
-            <div className="font-mono text-[9px] sm:text-[10px] text-text-muted uppercase tracking-widest mt-2.5 leading-relaxed">{s.l}</div>
+            <div className="font-body text-[13px] text-text-muted mt-2.5 leading-relaxed">{s.l}</div>
           </div>
         ))}
       </div>
@@ -51,7 +51,7 @@ export default function ProjectsPage() {
         text="The Services page turns these case studies into six bookable engagements — same stack, same working style, aimed at your project."
         primary={{ to: "/services", label: "Book a service" }}
         ghost={{ to: "/journey", label: "How I got here" }}
-        tint="#a3e635"
+        tint="#4ade80"
       />
       <PageNextNav current="projects" />
     </div>

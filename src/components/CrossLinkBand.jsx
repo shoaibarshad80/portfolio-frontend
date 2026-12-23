@@ -45,7 +45,7 @@ export default function CrossLinkBand({
                     className="btn-primary px-5 py-3 rounded-xl font-display font-semibold text-sm inline-flex items-center gap-2 group glow-on-hover"
                   >
                     {primary.label}
-                    <ArrowRight size={14} strokeWidth={2.5} className="transition-transform group-hover:translate-x-1" aria-hidden="true" />
+                    <ArrowRight size={14} className="transition-transform group-hover:translate-x-1" aria-hidden="true" />
                   </Link>
                 )}
                 {ghost && (

@@ -38,7 +38,7 @@ const LANG_COLORS = {
   Shell: "#89e051", Dart: "#00B4AB", PHP: "#4F5D95", SQL: "#e38c00",
 };
 // Restrained palette fallback for unknown languages
-const FALLBACK_COLORS = ["#4ade80", "#2dd4bf", "#86efac", "#5eead4", "#22c55e"];
+const FALLBACK_COLORS = ["#4ade80", "#4ade80", "#86efac", "#5eead4", "#22c55e"];
 
 function timeAgo(iso) {
   const s = Math.floor((Date.now() - new Date(iso).getTime()) / 1000);
@@ -124,9 +124,7 @@ async function fetchJSON(resource, ghUser) {
   return res.json();
 }
 
-// `index` — eyebrow number in the SectionHeader. Defaults to the site-wide
-// "05"; Home overrides it to "02" so the landing page numbering stays local.
-export default function GitHubActivity({ index = "05" }) {
+export default function GitHubActivity() {
   const { personal } = usePortfolio();
   const ref = useRef(null);
   const ghUser = ghUsernameFromUrl(personal.github, GH_USER_FALLBACK);
@@ -231,21 +229,16 @@ export default function GitHubActivity({ index = "05" }) {
       <div className="container-x">
         {/* v26: joined the v24 SectionHeader system (05 — GitHub Activity);
             the @username chip stays, aligned with the header's baseline */}
-        <div className="flex items-end justify-between gap-4 flex-wrap">
+        <div className="flex items-center justify-between gap-x-4 flex-wrap">
           <SectionHeader
-            index={index}
-            icon={GithubIcon}
-            tint="#a3e635"
-            label="GitHub Activity"
             title="In motion, live."
-            accent={["live."]}
             subtitle="Live from GitHub via an edge-cached sync — what I'm building and shipping right now."
           />
           <a
             href={personal.github}
             target="_blank"
             rel="noreferrer"
-            className="btn-ghost px-4 py-2.5 rounded-xl font-mono text-xs flex items-center gap-2 mb-1"
+            className="btn-ghost px-4 py-2.5 rounded-xl font-body text-xs flex items-center gap-2 mb-8"
           >
             <GithubIcon width={14} height={14} />
             @{ghUser}
@@ -255,8 +248,8 @@ export default function GitHubActivity({ index = "05" }) {
         {/* Stat tiles */}
         <div className="grid grid-cols-3 gap-4 mb-8">
           {[
-            { label: "Public Repos", key: "repos" },
-            { label: "Total Stars", key: "stars" },
+            { label: "Public repos", key: "repos" },
+            { label: "Total stars", key: "stars" },
             { label: "Followers", key: "followers" },
           ].map((tile, i) => (
             <div key={tile.label} className="animate-on-scroll card-border-glow rounded-2xl p-5 sm:p-6 bg-bg-card text-center" style={{ transitionDelay: `${0.1 + 0.06 * i}s` }}>
@@ -269,7 +262,7 @@ export default function GitHubActivity({ index = "05" }) {
               ) : (
                 <div className="font-display font-bold text-2xl sm:text-3xl text-text-secondary">—</div>
               )}
-              <div className="font-mono text-[9px] sm:text-[10px] text-text-muted uppercase tracking-[0.14em] mt-2">{tile.label}</div>
+              <div className="font-body text-[13px] text-text-muted mt-2">{tile.label}</div>
             </div>
           ))}
         </div>
@@ -277,7 +270,7 @@ export default function GitHubActivity({ index = "05" }) {
         <div className="grid lg:grid-cols-[0.9fr_1.1fr] gap-6 items-start">
           {/* Language distribution */}
           <div className="animate-on-scroll card-border-glow rounded-2xl p-6 bg-bg-card" style={{ transitionDelay: "0.2s" }}>
-            <h3 className="font-mono text-[10px] uppercase tracking-[0.18em] text-text-muted mb-5">Languages across repos</h3>
+            <h3 className="font-body text-[13px] text-text-muted mb-5">Languages across repos</h3>
             {state.status === "ok" && state.languages?.length > 0 ? (
               <>
                 <div className="flex h-2.5 rounded-full overflow-hidden gap-px mb-5" aria-hidden="true">
@@ -290,7 +283,7 @@ export default function GitHubActivity({ index = "05" }) {
                     <li key={l.name} className="flex items-center gap-2.5 font-body text-sm text-text-secondary">
                       <span className="w-2.5 h-2.5 rounded-sm flex-shrink-0" style={{ background: l.color }} />
                       <span className="flex-1">{l.name}</span>
-                      <span className="font-mono text-[11px] text-text-muted">{l.pct}%</span>
+                      <span className="font-body text-[13px] text-text-muted">{l.pct}%</span>
                     </li>
                   ))}
                 </ul>
@@ -308,7 +301,7 @@ export default function GitHubActivity({ index = "05" }) {
 
           {/* Recent activity feed */}
           <div className="animate-on-scroll card-border-glow rounded-2xl p-6 bg-bg-card" style={{ transitionDelay: "0.26s" }}>
-            <h3 className="font-mono text-[10px] uppercase tracking-[0.18em] text-text-muted mb-5">Recent public activity</h3>
+            <h3 className="font-body text-[13px] text-text-muted mb-5">Recent public activity</h3>
             {state.status === "ok" && state.events?.length > 0 ? (
               <ul className="space-y-1">
                 {groupEvents(state.events).map((g, i) => (
@@ -325,7 +318,7 @@ export default function GitHubActivity({ index = "05" }) {
                           {describeGroup(g)}
                         </span>
                       </span>
-                      <span className="font-mono text-[9px] text-text-muted flex-shrink-0 mt-0.5">{timeAgo(g.latest.created_at)}</span>
+                      <span className="font-body text-[13px] text-text-muted flex-shrink-0 mt-0.5">{timeAgo(g.latest.created_at)}</span>
                     </a>
                   </li>
                 ))}
@@ -343,7 +336,7 @@ export default function GitHubActivity({ index = "05" }) {
           </div>
         </div>
 
-        <p className="animate-on-scroll mt-6 font-mono text-[9px] text-text-muted text-center" style={{ transitionDelay: "0.3s" }}>
+        <p className="animate-on-scroll mt-6 font-body text-[13px] text-text-muted text-center" style={{ transitionDelay: "0.3s" }}>
           {state.status === "ok" && state.stale
             ? "showing last synced data — the GitHub API is rate-limiting this network right now"
             : "sourced live from the public GitHub API · cached for 30 minutes"}

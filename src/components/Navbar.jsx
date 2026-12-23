@@ -1,5 +1,6 @@
 import { waNumber } from "../utils/whatsapp";
-import { ArrowRight, Award, BriefcaseBusiness, ChevronDown, Cpu, FolderKanban, House, Mail, Moon, Route, Search, Sun, UserRound } from "lucide-react";
+import { ArrowRight, ChevronDown, Moon, Search, Sun } from "lucide-react";
+import { Award, BriefcaseBusiness, Cpu, FolderKanban, House, Mail, Route, UserRound } from "./icons";
 import { useState, useEffect, useRef } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { motion } from "framer-motion";
@@ -25,12 +26,12 @@ const moreLinks = navLinks.filter((l) => l.to !== "/" && !PRIMARY.includes(l.to)
 
 function SunIcon() {
   return (
-    <Sun size={15} strokeWidth={2} aria-hidden="true" />
+    <Sun size={15} aria-hidden="true" />
   );
 }
 function MoonIcon() {
   return (
-    <Moon size={15} strokeWidth={2} aria-hidden="true" />
+    <Moon size={15} aria-hidden="true" />
   );
 }
 
@@ -192,7 +193,7 @@ export default function Navbar({ theme = "dark", onToggleTheme }) {
                     <motion.span layoutId="nav-pill" className="nav-pill" transition={{ type: "spring", stiffness: 420, damping: 34 }} />
                   )}
                   <span className="relative z-[1]">More</span>
-                  <ChevronDown size={12} strokeWidth={2.2} className={`relative z-[1] transition-transform duration-200 ${moreOpen ? "rotate-180" : ""}`} aria-hidden="true" />
+                  <ChevronDown size={12} className={`relative z-[1] transition-transform duration-200 ${moreOpen ? "rotate-180" : ""}`} aria-hidden="true" />
                 </button>
                 {moreOpen && (
                   <motion.div
@@ -210,7 +211,7 @@ export default function Navbar({ theme = "dark", onToggleTheme }) {
                         onClick={() => setMoreOpen(false)}
                         className={({ isActive }) => `nav-more-item flex items-center gap-2.5 ${isActive ? "active" : ""}`}
                       >
-                        <link.icon size={15} strokeWidth={1.8} className="nav-more-ico" aria-hidden="true" />
+                        <link.icon size={15} className="nav-more-ico" aria-hidden="true" />
                         {link.label}
                       </NavLink>
                     ))}
@@ -250,8 +251,8 @@ export default function Navbar({ theme = "dark", onToggleTheme }) {
               aria-label="Open command palette"
               className="hidden sm:flex items-center gap-2 h-9 pl-3 pr-2 rounded-full bg-bg-secondary border border-border-subtle text-text-muted hover:text-accent-indigo hover:border-accent-indigo/40 transition-all"
             >
-              <Search size={14} strokeWidth={2} aria-hidden="true" />
-              <span className="hidden lg:inline font-mono text-[10px] tracking-wide">{isApple ? "⌘" : "Ctrl+"}K</span>
+              <Search size={14} aria-hidden="true" />
+              <span className="hidden lg:inline font-body text-[13px]">{isApple ? "⌘" : "Ctrl+"}K</span>
             </button>
 
             <button
@@ -282,9 +283,9 @@ export default function Navbar({ theme = "dark", onToggleTheme }) {
                   onClick={() => setMobileOpen(false)}
                   className={({ isActive }) => `nm-link ${isActive ? "active" : ""}`}
                 >
-                  <span className="nm-ico" aria-hidden="true"><link.icon size={18} strokeWidth={1.8} /></span>
+                  <span className="nm-ico" aria-hidden="true"><link.icon size={18} /></span>
                   <span className="nm-label">{link.label}</span>
-                  <ArrowRight size={16} strokeWidth={2} className="nm-arrow" aria-hidden="true" />
+                  <ArrowRight size={16} className="nm-arrow" aria-hidden="true" />
                 </NavLink>
               </li>
             ))}
@@ -298,7 +299,7 @@ export default function Navbar({ theme = "dark", onToggleTheme }) {
             >
               Hire Me on WhatsApp
             </a>
-            <p className="nm-note font-mono">{personal.name} — {personal.roles?.[0] || "Full Stack Developer"}</p>
+            <p className="nm-note font-body">{personal.name} — {personal.roles?.[0] || "Full Stack Developer"}</p>
           </div>
         </div>
       )}

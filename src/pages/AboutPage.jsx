@@ -1,3 +1,4 @@
+import { Handshake, Layers, Users, Workflow } from "../components/icons";
 import About from "../components/About";
 import PageNextNav from "../components/PageNextNav";
 import CrossLinkBand from "../components/CrossLinkBand";
@@ -8,28 +9,28 @@ import usePageSEO from "../hooks/usePageSEO";
       studies (Farooq Agencies, SpendSmart, SMS), not invented maxims. ── */
 const PRINCIPLES = [
   {
-    n: "01",
+    n: "01", Icon: Workflow,
     title: "Workflow first, code second",
     desc: "Before a single component exists, I map how the business actually runs — catalog, inquiry, order, restock. Farooq Agencies was drawn on paper before it was built in React.",
     tint: "#4ade80",
   },
   {
-    n: "02",
+    n: "02", Icon: Users,
     title: "Real users, early",
     desc: "Staging links and live deploys from week one, not a big reveal at the end. The medical platform ran in production while I was still iterating on it.",
-    tint: "#2dd4bf",
+    tint: "#4ade80",
   },
   {
-    n: "03",
+    n: "03", Icon: Layers,
     title: "Own the whole stack",
     desc: "UI, API, database, auth, hosting — one person accountable end to end. When something breaks at 11pm there is exactly one number to call, and it answers.",
-    tint: "#34d399",
+    tint: "#4ade80",
   },
   {
-    n: "04",
+    n: "04", Icon: Handshake,
     title: "Software adapts to people",
     desc: "The shop owner lived on WhatsApp, so orders route through WhatsApp instead of forcing him onto a new inbox. Adoption is a feature; habit is the spec.",
-    tint: "#a3e635",
+    tint: "#4ade80",
   },
 ];
 
@@ -49,7 +50,6 @@ export default function AboutPage() {
       <section className="section-y relative" aria-label="How I work">
         <div className="container-x">
           <header className="mb-10 max-w-2xl">
-            <p className="font-mono text-[10px] uppercase tracking-[0.25em] text-accent-cyan mb-3">02 — Operating principles</p>
             <h2 className="font-display font-bold text-3xl sm:text-4xl text-text-primary leading-tight">
               How the work <span className="text-gradient-indigo">actually happens.</span>
             </h2>
@@ -62,12 +62,8 @@ export default function AboutPage() {
               <Reveal key={p.n} delay={0.06 * i} className="h-full">
                 <article className="h-full rounded-2xl border border-border-subtle bg-bg-card p-6 transition-all duration-300 hover:-translate-y-1" style={{ "--p-tint": p.tint }}>
                   <div className="flex items-center gap-3 mb-3">
-                    <span
-                      className="ico-tile flex h-9 w-9 items-center justify-center rounded-lg border font-mono text-[11px]"
-                      style={{ color: p.tint, borderColor: `${p.tint}38`, background: `${p.tint}12` }}
-                      aria-hidden="true"
-                    >
-                      {p.n}
+                    <span className="ico-tile" aria-hidden="true">
+                      <p.Icon size={24} />
                     </span>
                     <h3 className="font-display font-semibold text-text-primary text-[15px]">{p.title}</h3>
                   </div>
@@ -85,7 +81,7 @@ export default function AboutPage() {
         text="Every service on the Services page runs on these same principles — scoped in writing, built with check-ins, handed over running."
         primary={{ to: "/services", label: "Browse services & book" }}
         ghost={{ to: "/projects", label: "See the proof first" }}
-        tint="#a3e635"
+        tint="#4ade80"
       />
 
       <PageNextNav current="about" />

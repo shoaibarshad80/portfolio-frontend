@@ -50,7 +50,7 @@ export default function NotFound() {
       </div>
 
       <div className="relative z-10 text-center px-6 max-w-xl mx-auto">
-        <div className="font-mono text-xs uppercase tracking-[0.3em] text-accent-indigo/70 mb-4">
+        <div className="font-body text-xs text-accent-indigo/70 mb-4">
           Error 404
         </div>
 
@@ -68,7 +68,7 @@ export default function NotFound() {
 
         <div className="flex flex-wrap items-center justify-center gap-3">
           <Link to="/" className="btn-primary px-6 py-3.5 rounded-xl font-display font-semibold text-sm flex items-center gap-2.5 group glow-on-hover">
-            <ArrowLeft size={14} strokeWidth={2.5} className="transition-transform group-hover:-translate-x-1" aria-hidden="true" />
+            <ArrowLeft size={14} className="transition-transform group-hover:-translate-x-1" aria-hidden="true" />
             Back to Home
           </Link>
           <a
@@ -94,14 +94,14 @@ export default function NotFound() {
             <Link
               key={to}
               to={to}
-              className="px-3.5 py-1.5 rounded-full border border-border-subtle bg-bg-card/60 font-mono text-[11px] text-text-secondary hover:text-accent-indigo hover:border-accent-indigo/40 transition-all"
+              className="px-3.5 py-1.5 rounded-full border border-border-subtle bg-bg-card/60 font-body text-[13px] text-text-secondary hover:text-accent-indigo hover:border-accent-indigo/40 transition-all"
             >
               {label}
             </Link>
           ))}
         </div>
 
-        <div className="mt-10 font-mono text-[10px] text-text-muted">
+        <div className="mt-10 font-body text-[13px] text-text-muted">
           <a href={`mailto:${personal.email}`} className="hover:text-accent-indigo transition-colors">Email</a>
           <span className="mx-2">·</span>
           <a href={personal.github} target="_blank" rel="noreferrer" className="hover:text-accent-indigo transition-colors">GitHub</a>

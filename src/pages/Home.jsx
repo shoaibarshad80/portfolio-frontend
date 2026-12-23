@@ -1,69 +1,39 @@
 import { Link } from "react-router-dom";
 import { lazy, Suspense, useState } from "react";
-import { Rocket, ArrowRight, Briefcase, Globe, LayoutDashboard, Monitor, Database, Wrench } from "lucide-react";
+import { BadgeCheck, Rocket, Briefcase, Globe, LayoutDashboard, Monitor, Database, Wrench } from "../components/icons";
 import Hero from "../components/Hero";
 import About from "../components/About";
 import Skills from "../components/Skills";
+import PaperToLive from "../components/PaperToLive";
+import SchoolMap from "../components/SchoolMap";
+import TakeApart from "../components/TakeApart";
+import TechIcon from "../components/TechIcon";
 import SectionHeader from "../components/motion/SectionHeader";
-import Reveal from "../components/motion/Reveal";
-import { ProjectCard, CaseStudyModal } from "../components/Projects";
+import { WorkRow, CaseStudyModal } from "../components/Projects";
 import usePageSEO from "../hooks/usePageSEO";
 import useSiteSettings from "../hooks/useSiteSettings";
+import { FAQ, PROCESS } from "../data/serviceInfo";
 import { usePortfolio } from "../hooks/usePortfolio";
 import { useGithubRepos } from "../hooks/useGithubRepos";
 import { mapGithubRepos } from "../data/githubRepos";
 
 // Below-the-fold sections load in their own chunks: a lighter first paint
 // on phones (Contact pulls EmailJS, GitHubActivity the live-stats code).
-const Journey = lazy(() => import("../components/Journey"));
 const GitHubActivity = lazy(() => import("../components/GitHubActivity"));
+const Terminal = lazy(() => import("../components/Terminal"));
 const Contact = lazy(() => import("../components/Contact"));
 // reserves space while a section chunk loads, so the page doesn't jump
 const Hold = ({ h = 600 }) => <div style={{ minHeight: h }} aria-hidden="true" />;
 
-/* ─────────────────────────────────────────────────────────────────────────────
-   Home (v30) — back to the full one-pager experience, on top of the
-   multi-page build.
+/* Home: the proof comes first (work), then a short preview of each page.
+   Every preview ends in a link to the page that tells it in full. */
 
-   The landing page shows ALL the content again, in the original PRD order:
-   Hero → About (01) → Skills (02) → Projects (03, the 4 admin-featured
-   builds) → Journey (04) → GitHub Activity (05) → Contact (06).
-
-   Each inline section is followed by a slim deep-link pill into the page
-   that carries the extended version of that story (operating principles,
-   toolkit→product map, search over every case study, the road ahead) —
-   so the separate pages add depth instead of replacing the landing page.
-   ────────────────────────────────────────────────────────────────────────── */
-
-/* Slim pill between sections: "the landing page shows the story, the page
-   holds the whole archive". Sits centered in the natural inter-section
-   whitespace (negative top margin lands it inside the section-y gap). */
-function DeepLink({ to, extra, label, tint = "#4ade80" }) {
+/* Plain link from a landing section to the page that holds the full version. */
+function DeepLink({ to, label }) {
   return (
-    <Reveal className="container-x relative z-10 -mt-8 md:-mt-10">
-      <div className="flex justify-center">
-        <Link
-          to={to}
-          data-deeplink={to}
-          className="group inline-flex max-w-full items-center gap-3 rounded-full border border-border-subtle bg-bg-card/80 px-5 py-2.5 backdrop-blur-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-accent-indigo/50 focus-visible:outline-none focus-visible:border-accent-indigo/70"
-        >
-          <span className="hidden sm:inline font-mono text-[10px] uppercase tracking-widest text-text-muted">
-            {extra}
-          </span>
-          <span aria-hidden="true" className="hidden sm:block h-3 w-px" style={{ background: `${tint}45` }} />
-          <span className="font-display font-semibold text-sm text-text-primary transition-colors group-hover:text-accent-indigo">
-            {label}
-          </span>
-          <span
-            className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border transition-transform duration-300 group-hover:translate-x-0.5"
-            style={{ borderColor: `${tint}45`, color: tint }}
-            aria-hidden="true"
-          >
-            <ArrowRight size={12} strokeWidth={2.5} />
-          </span>
-        </Link>
-      </div>
-    </Reveal>
+    <div className="container-x more-row">
+      <Link to={to} data-deeplink={to} className="more-link">{label}</Link>
+    </div>
   );
 }
 
@@ -85,40 +55,20 @@ function FeaturedWork() {
   if (!list.length) return null;
 
   return (
-    <section id="work" className="section-y relative" aria-label="Projects">
+    <section id="work" className="sheet" data-theme="light" aria-label="Projects">
       <div className="container-x">
         <SectionHeader
-          index="03"
-          icon={Rocket}
-          tint="#5eead4"
-          label="Projects"
           title="The builds I'd show first."
-          accent={["first."]}
-          subtitle={list.length < projects.length
-            ? `Four favourites out of ${projects.length} shipped case studies — open any card for the full problem → approach → outcome story.`
-            : `All ${projects.length} shipped case studies — open any card for the full problem → approach → outcome story.`}
+          subtitle="Four products I designed, built and shipped. Open a case study to read the problem, the approach and the result."
         />
-        <div className="grid md:grid-cols-2 gap-6 items-stretch">
-          {list.map((p, i) => (
-            <ProjectCard key={p.id} project={p} index={i} onClick={() => setSelected(p)} />
+        <div className="work-list" style={{ "--n": list.length }}>
+          {list.map((p) => (
+            <WorkRow key={p.id} project={p} onClick={() => setSelected(p)} />
           ))}
         </div>
-        <Reveal className="mt-10 flex flex-col items-center gap-3">
-          <Link
-            to="/projects"
-            data-testid="see-more-projects"
-            className="btn-primary px-8 py-3.5 rounded-xl font-display font-semibold text-sm inline-flex items-center gap-2.5 group glow-on-hover"
-          >
-            See More Projects
-            <span className="font-mono text-[10px] opacity-75">
-              {projects.length} case studies + {ghCount} on GitHub
-            </span>
-            <ArrowRight size={14} strokeWidth={2.5} className="transition-transform group-hover:translate-x-1" aria-hidden="true" />
-          </Link>
-          <span className="font-mono text-[10px] text-text-muted">
-            full archive — searchable, filterable, live-synced from GitHub
-          </span>
-        </Reveal>
+        <Link to="/projects" data-testid="see-more-projects" className="btn-primary work-all">
+          See all {projects.length + ghCount} projects
+        </Link>
       </div>
       {selected && <CaseStudyModal project={selected} onClose={() => setSelected(null)} />}
     </section>
@@ -139,38 +89,180 @@ const TEASER_ICONS = {
   briefcase: Briefcase,
 };
 
-function ServiceTile({ service: s }) {
+/* ── Two crossed ribbons of tools that run against each other on scroll.
+      Decoration only: the same tools are listed in Skills just below. ── */
+function TechBand() {
+  const { skills } = usePortfolio();
+  const all = [...new Set(Object.entries(skills).filter(([k]) => !/soft/i.test(k)).flatMap(([, v]) => v))];
+  const half = Math.ceil(all.length / 2);
+  return (
+    <div className="tech-band" aria-hidden="true">
+      {[all.slice(0, half), all.slice(half)].map((row, r) => (
+        <div key={r} className="tape">
+          <div className="tech-row">
+            {[...row, ...row].map((t, i) => (
+              <span key={`${t}-${i}`} className="font-display"><i><TechIcon name={t} className="tech-mark" /></i>{t}</span>
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/* ── Journey. On desktop the section pins and the years ride past sideways
+      along one line, driven by the scroll (motion.css). Everywhere else it is
+      a plain ordered list. ── */
+function JourneyRide() {
+  const { journey } = usePortfolio();
+  const steps = journey
+    .filter((s) => s?.title?.trim())
+    .filter((s, i, arr) => arr.findIndex((o) => o?.year === s.year && o?.title === s.title) === i);
+  if (!steps.length) return null;
+  const waves = steps.map((s, i) => <i key={i} />);
+  return (
+    <section id="journey" className="section-y relative" aria-label="Journey" style={{ "--n": steps.length }}>
+      <div className="ride-pin">
+        <div className="container-x">
+          <SectionHeader
+            title="My journey so far."
+            subtitle="From first semester to a live client deployment."
+          />
+        </div>
+        <div className="ride-view container-x">
+          <div className="ride-wave" aria-hidden="true"><div className="ride-track">{waves}</div></div>
+          <div className="ride-wave is-lit" aria-hidden="true"><div className="ride-track">{waves}</div></div>
+          <span className="ride-dot" aria-hidden="true" />
+          <ol className="path-list">
+            {steps.map((s, i) => (
+              <li key={`${s.year}-${s.title}`} style={{ "--k": i }}>
+                <span className="path-year font-display">{s.year}</span>
+                <h3>{s.title}</h3>
+                <p>{s.place}</p>
+                {s.description && <p className="path-more">{s.description}</p>}
+              </li>
+            ))}
+          </ol>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ── Experience: role on the left, what was delivered on the right ── */
+function Experience() {
+  const { experience } = usePortfolio();
+  const jobs = experience.filter((e) => e?.role?.trim());
+  if (!jobs.length) return null;
+  return (
+    <section id="experience" className="section-y relative" aria-label="Experience">
+      <div className="container-x">
+        <SectionHeader title="Where I've worked." />
+        {jobs.map((e) => (
+          <article key={`${e.company}-${e.role}`} className="job">
+            <div className="job-head">
+              <h3 className="font-display">{e.role}</h3>
+              <p className="job-at">{e.company}</p>
+              <p>{e.duration}</p>
+              <p>{e.type}</p>
+            </div>
+            <ul>
+              {(e.points || []).map((t) => (
+                <li key={t}>{t}</li>
+              ))}
+            </ul>
+          </article>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/* ── How a project runs: the heading stays, the steps pass it ── */
+function HowIWork() {
+  return (
+    <section id="process" className="section-y relative" aria-label="How I work">
+      <div className="container-x how">
+        <SectionHeader title="How a project runs." subtitle="Four steps, a fixed price, and you see progress at every one." />
+        <ol className="how-list">
+          {PROCESS.map((s, i) => (
+            <li key={s.title}>
+              <span className="how-num font-display" aria-hidden="true">{i + 1}</span>
+              <div>
+                <h3 className="font-display">{s.title}</h3>
+                <p>{s.desc}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
+  );
+}
+
+function TryTerminal() {
+  return (
+    <section id="terminal" className="section-y relative" aria-label="Terminal">
+      <div className="container-x">
+        <SectionHeader title="Prefer a command line?" subtitle="This one works. Type help, or pick a command below it." />
+        <div className="term-stage"><Suspense fallback={<Hold h={460} />}><Terminal /></Suspense></div>
+      </div>
+    </section>
+  );
+}
+
+/* ── Certificates: dealt out from one pile ── */
+function Certificates() {
+  const { certificates } = usePortfolio();
+  const list = certificates.filter((c) => c?.title?.trim()).slice(0, 3);
+  if (!list.length) return null;
+  return (
+    <section id="certificates" className="section-y relative" aria-label="Certificates">
+      <div className="container-x">
+        <SectionHeader title="Certified along the way." />
+        <ul className="cert-fan" style={{ "--n": list.length }}>
+          {list.map((c, i) => (
+            <li key={c.id || c.title} style={{ "--k": i }}>
+              <Link to="/certificates" className="cert-card">
+                <BadgeCheck size={54} className="cert-seal" aria-hidden="true" />
+                <h3 className="font-display">{c.title}</h3>
+                <p>{c.issuer}</p>
+                <p>{c.date}</p>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  );
+}
+
+function Questions() {
+  return (
+    <section id="questions" className="section-y relative" aria-label="Questions">
+      <div className="container-x how">
+        <SectionHeader title="Before you ask." subtitle="Price, first step, and who I work with." />
+        <div className="faq-list">
+          {FAQ.map((f) => (
+            <details key={f.q} name="home-faq">
+              <summary className="font-display">{f.q}<span aria-hidden="true" /></summary>
+              <p>{f.home || f.a}</p>
+            </details>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function ServiceRow({ service: s }) {
   const Icon = TEASER_ICONS[s.icon] || Briefcase;
   return (
-    <Link
-      to="/services"
-      className="group card-border-glow rounded-2xl p-5 bg-bg-card border border-border-subtle flex flex-col gap-3 h-full transition-all duration-300 hover:-translate-y-1"
-      style={{ "--glow": s.tint }}
-    >
-      <div className="flex items-center justify-between gap-2">
-        <span
-          className="ico-tile w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 transition-transform duration-300 group-hover:scale-105"
-          style={{ background: `${s.tint}14`, border: `1px solid ${s.tint}35`, color: s.tint }}
-        >
-          <Icon size={18} strokeWidth={2} aria-hidden="true" />
-        </span>
-        <span className="font-mono text-[9px] px-2 py-1 rounded-full border border-border-mid text-text-muted whitespace-nowrap">
-          {s.timeline}
-        </span>
-      </div>
-      <div>
-        <h3 className="font-display font-semibold text-[15px] text-text-primary leading-snug mb-1 transition-colors duration-300" style={{ "--hover": s.tint }}>
-          {s.title}
-        </h3>
-        <p className="font-body text-xs text-text-secondary leading-relaxed line-clamp-2">{s.tagline}</p>
-      </div>
-      <div className="mt-auto flex items-center justify-between gap-2 pt-1 border-t border-border-subtle/60">
-        <span className="font-mono text-[9px] text-text-muted truncate">{s.proof}</span>
-        <span className="font-mono text-[10px] font-semibold flex items-center gap-1 flex-shrink-0 transition-all duration-300 group-hover:gap-2" style={{ color: s.tint }}>
-          Book
-          <ArrowRight size={11} strokeWidth={2.5} aria-hidden="true" />
-        </span>
-      </div>
+    <Link to="/services" className="service-row">
+      <Icon size={30} aria-hidden="true" />
+      <h3 className="font-display">{s.title}</h3>
+      <p>{s.tagline}</p>
+      <span className="service-time">{s.duration || s.timeline || s.proof}</span>
     </Link>
   );
 }
@@ -183,31 +275,13 @@ function ServicesTeaser() {
     <section id="services" className="section-y relative" aria-label="Services">
       <div className="container-x">
         <SectionHeader
-          index="06"
-          icon={Briefcase}
-          tint="#a3e635"
-          label="Services"
           title="Like the work? Book it."
-          accent={["Book"]}
-          subtitle="Fixed-scope engagements distilled from these case studies — same stack, same working style, aimed at your project."
+          subtitle="Fixed-scope work with the same stack and the same care as the projects above."
         />
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {services.map((s, i) => (
-            <Reveal key={s.id} delay={i * 0.05}>
-              <ServiceTile service={s} />
-            </Reveal>
-          ))}
+        <div className="service-list">
+          {services.map((s) => <ServiceRow key={s.id} service={s} />)}
         </div>
-        <Reveal className="mt-8 flex justify-center">
-          <Link
-            to="/services"
-            className="btn-primary px-7 py-3 rounded-xl font-display font-semibold text-sm inline-flex items-center gap-2.5 group glow-on-hover"
-          >
-            Book a Service
-            <span className="font-mono text-[10px] opacity-75">booking form on /services</span>
-            <ArrowRight size={14} strokeWidth={2.5} className="transition-transform group-hover:translate-x-1" aria-hidden="true" />
-          </Link>
-        </Reveal>
+        <Link to="/services" className="btn-primary work-all">Book a service</Link>
       </div>
     </section>
   );}
@@ -224,36 +298,37 @@ export default function Home() {
   return (
     <>
       <Hero />
-
-      {/* 01 — About, inline as before; the /about page adds the operating principles */}
-      <About />
-      <DeepLink to="/about" extra="About — extended" label="The full story & how I work" tint="#4ade80" />
-
-      {/* 02 — Skills, inline; the /skills page adds the toolkit → product map */}
-      <Skills />
-      <DeepLink to="/skills" extra="Skills — extended" label="Every tool, in numbers" tint="#2dd4bf" />
-
-      {/* 03 — Projects: the four admin-featured builds */}
       <FeaturedWork />
+      <TechBand />
+      <TakeApart />
 
-      {/* 04 — Journey, inline; the /journey page adds the road ahead */}
-      <Suspense fallback={<Hold h={1200} />}>
-        <Journey />
-      </Suspense>
-      <DeepLink to="/journey" extra="Journey — extended" label="The full timeline & what's next" tint="#34d399" />
+      <About brief />
+      <DeepLink to="/about" label="The full story and how I work" />
 
-      {/* 05 — live GitHub proof */}
+      <Experience />
+      <PaperToLive />
+
+      <Skills brief />
+      <DeepLink to="/skills" label="Every tool, in numbers" />
+
+      <JourneyRide />
+      <DeepLink to="/journey" label="The full timeline and what's next" />
+
+      <SchoolMap />
+      <ServicesTeaser />
+      <HowIWork />
+      <TryTerminal />
+
+      <Certificates />
+      <DeepLink to="/certificates" label="All certificates" />
+
       {settings.showGitHubActivity !== false && (
         <Suspense fallback={<Hold h={900} />}>
           <GitHubActivity />
         </Suspense>
       )}
 
-      {/* 06 — Services teaser (v32): the bookable catalog, deep-linking into
-          the full /services page with its process + booking form */}
-      <ServicesTeaser />
-
-      {/* 07 — Contact, inline as the closing section (the old one-pager ending) */}
+      <Questions />
       <Suspense fallback={<Hold h={900} />}>
         <Contact />
       </Suspense>

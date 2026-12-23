@@ -1,3 +1,4 @@
+import { iconSlugFor } from "../components/techIconAlias";
 /* ─────────────────────────────────────────────────────────────────────────────
    GitHub repos → project cards (v37).
 
@@ -635,6 +636,25 @@ export const REPO_SHOTS = {
   "Spend-Smart": ["gh-spendsmart-app.webp"],   // assets/images/auth_bg.png in-repo (Flutter app)
 };
 
+/* Repo topics mix real tech ("flutter") with labels ("coursework") — keep only
+   names we know a mark for, once each, with proper capitalisation. */
+const TECH_LABEL = {
+  javascript: "JavaScript", typescript: "TypeScript", html: "HTML", html5: "HTML5", css: "CSS", css3: "CSS3",
+  nodejs: "Node.js", express: "Express", expressjs: "Express", mysql: "MySQL", mssql: "MSSQL", mongodb: "MongoDB",
+  sql: "SQL", cpp: "C++", csharp: "C#", tailwindcss: "Tailwind CSS", oop: "OOP", api: "API",
+};
+function repoStack(language, topics) {
+  const used = new Set();
+  const out = [];
+  for (const name of [language, ...(topics || [])]) {
+    const slug = iconSlugFor(name);
+    if (used.has(slug || name) || (!slug && name !== language)) continue;
+    used.add(slug || name);
+    out.push(TECH_LABEL[name.toLowerCase()] || name.charAt(0).toUpperCase() + name.slice(1));
+  }
+  return out.slice(0, 6);
+}
+
 export function mapGithubRepos(rawRepos, curatedUrls) {
   const curated = curatedUrls instanceof Set ? curatedUrls : new Set(curatedUrls || []);
   const seen = new Set();
@@ -648,7 +668,7 @@ export function mapGithubRepos(rawRepos, curatedUrls) {
 
     const title = prettifyRepoName(r.name);
     const language = r.language || "Code";
-    const stack = [language, ...(r.topics || [])].filter(Boolean).slice(0, 5);
+    const stack = repoStack(language, r.topics);
     const year = (r.created_at || "").slice(0, 4) || "";
     const desc = (r.description || "").trim();
 
