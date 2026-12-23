@@ -1,372 +1,69 @@
-/* ── Splash: robot glides in → looks left / right → faces you → waves →
-      "Welcome" flips up below → iris reveal. ~5.4 s, skippable.
-   v3: calmer motion (slower glide / look / wave, soft settle) and lag-proof:
-   only transform + opacity animate — no animated filters or blurs. ──── */
+/* Splash. Transform/opacity only, so it stays smooth while the page boots
+   behind it. Runs from .is-go (clip on screen), in step with the clip:
+   0.35 eyes open, 1.15 beams, 1.3 disc, 1.45 "Welcome", 2.0 smile and wave
+   (letters ripple from 2.25), 3.7 exit (Splash.jsx TOTAL). Always dark: it
+   opens with the lights off. */
 .splash {
-  --sp-bg: #030604;
-  --sp-ink: #f2f7f4;
-  --sp-muted: rgba(242, 247, 244, 0.55);
-  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
-  --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
-  --soft: cubic-bezier(0.45, 0, 0.25, 1); /* gentle in-out for body motion */
-  --shift: 0.75s; /* word / bubble wait for the slower robot (Splash.jsx TOTAL 5400) */
-  position: fixed;
-  inset: 0;
-  z-index: 200;
-  display: grid;
-  place-items: center;
-  overflow: hidden;
-  background: radial-gradient(60% 50% at 50% 42%, rgba(34, 197, 94, 0.1), transparent 70%), var(--sp-bg);
-  color: var(--sp-ink);
-  cursor: pointer;
-  clip-path: circle(150% at 50% 45%);
-  user-select: none;
-  -webkit-tap-highlight-color: transparent;
+  position: fixed; inset: 0; z-index: 200; display: grid; place-items: center;
+  background: #061a13; color: #f1f6f1; cursor: pointer;
 }
-[data-theme="light"] .splash {
-  --sp-bg: #f6f8f6;
-  --sp-ink: #0c1a12;
-  --sp-muted: rgba(12, 26, 18, 0.55);
-  background: radial-gradient(60% 50% at 50% 42%, rgba(34, 197, 94, 0.14), transparent 70%), var(--sp-bg);
-}
+.sp-light { position: absolute; inset: 0; background: radial-gradient(70rem 46rem at 50% 52%, #1f6a4f 0%, #123f30 45%, #0d3a2b 100%); opacity: 0; }
 
-/* ── background: drifting dot grid + two aurora glows ── */
-.sp-bg { position: absolute; inset: 0; pointer-events: none; }
-.sp-grid {
-  position: absolute;
-  inset: -40px;
-  background-image: radial-gradient(rgba(74, 222, 128, 0.22) 1px, transparent 1.2px);
-  background-size: 28px 28px;
-  -webkit-mask-image: radial-gradient(ellipse 55% 50% at 50% 45%, #000 20%, transparent 75%);
-  mask-image: radial-gradient(ellipse 55% 50% at 50% 45%, #000 20%, transparent 75%);
-  opacity: 0;
-  animation: spFade 1.2s ease-out 0.1s forwards, spPan 14s linear infinite;
+/* same disc as the hero (design.css .hero-disc) */
+.sp-disc { --disc: min(47vw, 78vh); position: absolute; left: 50%; top: 51%; width: var(--disc); height: var(--disc); margin: calc(var(--disc) / -2) 0 0 calc(var(--disc) / -2); border-radius: 50%; background: linear-gradient(160deg, #35a074, #1b6248 62%, #134635); }
+.splash:not(.is-go) .sp-disc { opacity: 0; }
+.sp-beam { position: absolute; top: -12vh; left: 8%; width: 34vw; height: 135vh; clip-path: polygon(46% 0, 54% 0, 100% 100%, 0 100%); background: linear-gradient(rgba(190, 255, 216, 0.26), rgba(190, 255, 216, 0) 68%); transform-origin: 50% 0; opacity: 0; }
+.sp-beam.is-right { left: auto; right: 8%; }
+@media (max-width: 767px) {
+  .sp-disc { --disc: 92vw; }
+  .sp-beam { width: 70vw; left: -12%; }
+  .sp-beam.is-right { right: -12%; }
 }
-@keyframes spPan { to { transform: translate3d(28px, 28px, 0); } }
-.sp-aura { position: absolute; border-radius: 9999px; filter: blur(70px); opacity: 0; animation: spFade 1.6s ease-out 0.3s forwards, spDrift 9s ease-in-out infinite alternate; }
-.sp-aura-a { width: 420px; height: 420px; left: calc(50% - 360px); top: calc(45% - 260px); background: rgba(34, 197, 94, 0.3); }
-.sp-aura-b { width: 360px; height: 360px; left: 50%; top: calc(45% - 40px); background: rgba(13, 148, 136, 0.26); animation-delay: 0.6s, -4s; }
-@keyframes spDrift { to { translate: 40px -30px; } }
-[data-theme="light"] .sp-grid { background-image: radial-gradient(rgba(22, 163, 74, 0.25) 1px, transparent 1.2px); }
-[data-theme="light"] .sp-aura-a { background: rgba(74, 222, 128, 0.32); }
-[data-theme="light"] .sp-aura-b { background: rgba(45, 212, 191, 0.22); }
+.sp-stage { --w: min(23vw, 19rem, 31vh); position: relative; display: grid; grid-template-columns: 100vw; justify-items: center; justify-content: center; }
+.sp-word { display: flex; font-size: var(--w); font-weight: 700; line-height: 0.95; letter-spacing: -0.04em; }
+.sp-mask { display: inline-block; overflow: hidden; padding: 0 0.05em 0.08em 0; margin-right: -0.05em; }
+.sp-ch { display: inline-block; transform: translateY(108%); }
+.sp-robot {
+  width: min(780px, 128vw, 106vh); max-width: none; justify-self: center; height: auto; aspect-ratio: 680 / 440; margin-top: calc(var(--w) * -0.55);
+  -webkit-mask-image: linear-gradient(#000 78%, transparent 99%); mask-image: linear-gradient(#000 78%, transparent 99%);
+}
+.sp-sub { margin-top: -0.4rem; font-size: 1.25rem; font-weight: 500; color: #c7d9ce; opacity: 0; }
 
-.sp-stage { position: relative; display: flex; flex-direction: column; align-items: center; }
-
-/* ── scene: glowing floor + the robot ── */
-.sp-scene { position: relative; width: min(420px, 92vw); height: 220px; display: grid; place-items: end center; }
-.sp-floor {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 6px;
-  height: 2px;
-  background: linear-gradient(90deg, transparent, rgba(74, 222, 128, 0.7), transparent);
-  transform: scaleX(0);
-  animation: spFloor 0.9s var(--ease-out) 0.1s forwards;
-}
-.sp-floor::after {
-  content: "";
-  position: absolute;
-  left: 50%;
-  top: -14px;
-  width: 140px;
-  height: 28px;
-  margin-left: -70px;
-  border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(74, 222, 128, 0.45), transparent);
-  filter: blur(4px);
-  opacity: 0;
-  animation: spFade 0.6s ease-out 1.1s forwards;
-}
-@keyframes spFloor { to { transform: scaleX(1); } }
-
-/* glide in from the left, lean into the move, overshoot, settle */
-.sp-walker {
-  position: relative;
-  margin-bottom: 10px;
-  transform: translateX(-62vw);
-  will-change: transform;
-  animation: spGlide 1.9s cubic-bezier(0.25, 0.8, 0.25, 1) 0.25s forwards;
-}
-/* drifts in leaning gently into the move, then eases upright — no snap */
-@keyframes spGlide {
-  0% { transform: translate3d(-62vw, 10px, 0) rotate(8deg); }
-  60% { transform: translate3d(10px, -4px, 0) rotate(-3deg); }
-  82% { transform: translate3d(-3px, 0, 0) rotate(1deg); }
-  100% { transform: none; }
-}
-.sp-hover { will-change: transform; animation: spHover 3.6s var(--soft) infinite; }
-@keyframes spHover { 50% { transform: translate3d(0, -7px, 0); } }
-/* soft contact shadow (replaces the costly drop-shadow filter) — shrinks as
-   the robot floats up, in sync with spHover */
-.sp-walker::after {
-  content: "";
-  position: absolute;
-  left: 50%;
-  bottom: -6px;
-  width: 96px;
-  height: 14px;
-  margin-left: -48px;
-  border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(0, 0, 0, 0.55), transparent);
-  animation: spShadow 3.6s var(--soft) infinite;
-}
-[data-theme="light"] .sp-walker::after { background: radial-gradient(closest-side, rgba(15, 40, 25, 0.28), transparent); }
-@keyframes spShadow { 50% { transform: scale(0.82); opacity: 0.7; } }
-
-.sp-robot { display: block; width: 150px; height: 187px; overflow: visible; }
-.sp-robot g, .sp-robot ellipse, .sp-robot circle, .sp-robot path { transform-box: fill-box; }
-
-/* thruster: strong while gliding, soft flicker after */
-.sp-flame { transform-origin: 50% 0%; animation: spBoost 1.9s ease-out 0.25s both, spFlicker 0.32s ease-in-out 2.15s infinite alternate; }
-@keyframes spBoost { 0% { transform: scale(1.3, 1.9); } 100% { transform: scale(1, 1); } }
-@keyframes spFlicker { to { transform: scale(0.85, 0.75); opacity: 0.8; } }
-
-/* glow comes from soft halo shapes in the SVG, not filters (no repaint cost) */
-.sp-antenna, .sp-core { animation: spGlow 1.6s ease-in-out infinite alternate; }
-@keyframes spGlow { from { opacity: 0.55; } to { opacity: 1; } }
-.sp-ear { transform-origin: center; animation: spSpin 3.2s linear infinite; }
-@keyframes spSpin { to { transform: rotate(360deg); } }
-
-/* look around (starts 2.0 s, 3.4 s long): eyes lead, head follows —
-   left → right → front → slight tilt for the wave */
-.sp-head { transform-origin: 50% 95%; animation: spLook 3.4s var(--soft) 2s both; }
-@keyframes spLook {
-  0% { transform: none; }
-  12%, 26% { transform: translateX(-3px) rotate(-9deg); }
-  40%, 54% { transform: translateX(3px) rotate(9deg); }
-  64% { transform: none; }
-  74%, 94% { transform: rotate(-5deg); }
-  100% { transform: none; }
-}
-.sp-look { animation: spEyes 3.4s var(--soft) 1.9s both; }
-@keyframes spEyes {
-  0% { transform: none; }
-  10%, 26% { transform: translateX(-5px); }
-  38%, 54% { transform: translateX(5px); }
-  62%, 100% { transform: none; }
-}
-/* slow blink as it faces you, one more later */
-.sp-eyes { transform-origin: center; animation: spBlink 0.36s ease-in-out 4.15s, spBlink 0.36s ease-in-out 5.9s; }
-@keyframes spBlink { 50% { transform: scaleY(0.1); } }
-.sp-smile { opacity: 0; animation: spFade 0.5s ease-out 4.2s forwards; }
-.sp-shine { stroke-dasharray: 22; stroke-dashoffset: 22; animation: spShine 1s ease-out 1.8s forwards; }
-@keyframes spShine { to { stroke-dashoffset: 0; } }
-
-/* wave: arm lifts at 4.3 s with a soft settle, then a relaxed side-to-side */
-.sp-arm { transform-origin: 7.5px 7.5px; animation: spArmUp 0.7s cubic-bezier(0.3, 1.25, 0.5, 1) 4.3s both, spWave 0.55s var(--soft) 5s 8 alternate; }
-@keyframes spArmUp { from { transform: rotate(0deg); } to { transform: rotate(-150deg); } }
-@keyframes spWave { from { transform: rotate(-150deg); } to { transform: rotate(-116deg); } }
-
-.sp-bubble {
-  position: absolute;
-  z-index: 2;
-  left: calc(50% + 66px);
-  top: 18px;
-  padding: 7px 12px;
-  border-radius: 14px 14px 14px 4px;
-  font-size: 13px;
-  font-weight: 600;
-  white-space: nowrap;
-  color: #04130a;
-  background: linear-gradient(135deg, #bbf7d0, #4ade80);
-  box-shadow: 0 10px 24px -8px rgba(34, 197, 94, 0.7);
-  opacity: 0;
-  transform-origin: 0% 100%;
-  animation: spBubble 0.6s var(--spring) calc(3.6s + var(--shift)) forwards, spBob 3s ease-in-out calc(4.2s + var(--shift)) infinite;
-}
-@keyframes spBubble { from { opacity: 0; transform: scale(0.4) translateY(8px); } to { opacity: 1; transform: none; } }
-@keyframes spBob { 50% { translate: 0 -4px; } }
-
-/* ── "Welcome": letters flip up in 3D, gradient fill, light sweep ── */
-.sp-word {
-  position: relative;
-  margin-top: 22px;
-  display: flex;
-  perspective: 600px;
-  font-family: "Clash Display", "Satoshi", system-ui, sans-serif;
-  font-weight: 600;
-  font-size: clamp(2.6rem, 8vw, 4rem);
-  letter-spacing: -0.035em;
-  line-height: 1.05;
-}
-.sp-ch {
-  display: inline-block;
-  transform-origin: 50% 100%;
-  opacity: 0;
-  transform: translateY(0.45em) rotateX(-90deg);
-  /* ink with a bright band parked off to the right; the band sweeps
-     through each letter in turn once they've landed */
-  background: linear-gradient(100deg, var(--sp-ink) 0 42%, #b7ffd1 50%, var(--sp-ink) 58% 100%);
-  background-size: 300% 100%;
-  background-position: 100% 0;
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  animation: spCh 0.75s var(--spring) forwards, spShineText 0.8s ease-in-out forwards;
-  animation-delay: calc(3.15s + var(--shift) + var(--i) * 0.08s), calc(3.95s + var(--shift) + var(--i) * 0.06s);
-}
-@keyframes spShineText { to { background-position: 0% 0; } }
-.sp-ch:first-child { background: linear-gradient(135deg, #86efac, #22c55e 60%, #2dd4bf); -webkit-background-clip: text; background-clip: text; animation: spCh 0.75s var(--spring) calc(3.15s + var(--shift)) forwards; }
-@keyframes spCh { to { opacity: 1; transform: none; } }
-.sp-underline {
-  width: 120px;
-  height: 3px;
-  margin-top: 8px;
-  border-radius: 3px;
-  background: linear-gradient(90deg, #22c55e, #4ade80, #2dd4bf);
-  box-shadow: 0 0 12px rgba(74, 222, 128, 0.7);
-  transform: scaleX(0);
-  animation: spFloor 0.6s var(--ease-out) calc(3.65s + var(--shift)) forwards;
-}
-
-.sp-sub {
-  margin-top: 12px;
-  font-size: 15px;
-  color: var(--sp-muted);
-  opacity: 0;
-  transform: translateY(6px);
-  animation: spRise 0.5s ease-out calc(3.8s + var(--shift)) forwards;
-}
-.sp-sub strong { color: var(--sp-ink); font-weight: 600; }
-@keyframes spRise { to { opacity: 1; transform: none; } }
-@keyframes spFade { to { opacity: 1; } }
-
-/* loader row: bar + live percent (CSS integer counter) */
-.sp-load { margin-top: 22px; display: flex; align-items: center; gap: 12px; opacity: 0; animation: spFade 0.4s ease-out 0.5s forwards; }
-.sp-progress { width: 150px; height: 2px; border-radius: 2px; background: rgba(74, 222, 128, 0.15); overflow: hidden; }
-.sp-progress i {
-  display: block;
-  height: 100%;
-  background: linear-gradient(90deg, #22c55e, #4ade80, #2dd4bf);
-  box-shadow: 0 0 10px rgba(74, 222, 128, 0.8);
-  transform-origin: left;
-  transform: scaleX(0);
-  animation: spBar 4.7s cubic-bezier(0.45, 0, 0.3, 1) 0.6s forwards;
-}
-@keyframes spBar { to { transform: scaleX(1); } }
-@property --sp-n { syntax: "<integer>"; inherits: false; initial-value: 0; }
-.sp-pct {
-  min-width: 4ch;
-  font-family: ui-monospace, "JetBrains Mono", monospace;
-  font-size: 11px;
-  letter-spacing: 0.08em;
-  color: var(--sp-muted);
-  counter-reset: sp var(--sp-n);
-  animation: spCount 4.7s cubic-bezier(0.45, 0, 0.3, 1) 0.6s forwards;
-}
-.sp-pct::after { content: counter(sp) "%"; }
-@keyframes spCount { to { --sp-n: 100; } }
-
-/* ── corners ── */
-.sp-meta {
-  position: absolute;
-  left: calc(20px + env(safe-area-inset-left, 0px));
-  bottom: calc(26px + env(safe-area-inset-bottom, 0px));
-  font-family: ui-monospace, "JetBrains Mono", monospace;
-  font-size: 11px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--sp-muted);
-  opacity: 0;
-  animation: spFade 0.4s ease-out 0.5s forwards;
-}
 .sp-skip {
-  position: absolute;
-  right: calc(20px + env(safe-area-inset-right, 0px));
-  bottom: calc(20px + env(safe-area-inset-bottom, 0px));
-  padding: 8px 14px;
-  border-radius: 9999px;
-  font-size: 12px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--sp-muted);
-  border: 1px solid rgba(127, 140, 133, 0.3);
-  background: transparent;
-  cursor: pointer;
-  opacity: 0;
-  animation: spFade 0.4s ease-out 0.5s forwards;
-  transition: color 0.2s, border-color 0.2s;
+  position: absolute; right: max(20px, env(safe-area-inset-right)); bottom: max(20px, env(safe-area-inset-bottom));
+  min-width: 64px; min-height: 44px; padding: 0 18px; border-radius: 9999px;
+  font-size: 15px; font-weight: 500; color: #c7d9ce; border: 1px solid rgba(241, 246, 241, 0.28); transition: color 0.2s, border-color 0.2s;
 }
-.sp-skip:hover, .sp-skip:focus-visible { color: #4ade80; border-color: rgba(74, 222, 128, 0.5); }
+.sp-skip:hover { color: #fff; border-color: #fff; }
 
-/* ── exit: content lifts away, iris opens onto the site ── */
-.splash.is-out { animation: spIris 0.65s cubic-bezier(0.76, 0, 0.24, 1) forwards; pointer-events: none; }
-.splash.is-out .sp-stage, .splash.is-out .sp-bg { animation: spLeave 0.45s cubic-bezier(0.4, 0, 1, 1) forwards; }
-@keyframes spIris { to { clip-path: circle(0% at 50% 45%); } }
-@keyframes spLeave { to { opacity: 0; transform: translateY(-14px) scale(0.96); } }
+.is-go .sp-light { animation: spFade 0.9s ease-out 1.15s both; }
+.is-go .sp-beam { animation: spBeamL 1.5s cubic-bezier(0.22, 1, 0.36, 1) 1.15s both; }
+.is-go .sp-beam.is-right { animation-name: spBeamR; }
+.is-go .sp-disc { animation: spDisc 1s cubic-bezier(0.34, 1.4, 0.64, 1) 1.3s both; }
+.is-go .sp-ch { animation: spUp 0.9s cubic-bezier(0.16, 1, 0.3, 1) calc(1.45s + var(--i) * 0.045s) both; }
+.is-go .sp-mask { animation: spRipple 0.62s cubic-bezier(0.45, 0, 0.55, 1) calc(2.35s + var(--i) * 0.075s) both; }
+.is-go .sp-sub { animation: spRise 0.7s cubic-bezier(0.16, 1, 0.3, 1) 2.2s both; }
 
-/* ── reduced motion: the finished scene, then a plain fade ── */
-.splash.is-still, .splash.is-still * { animation: none !important; }
-.splash.is-still .sp-walker, .splash.is-still .sp-floor, .splash.is-still .sp-underline,
-.splash.is-still .sp-progress i { transform: none; }
-.splash.is-still .sp-ch, .splash.is-still .sp-sub, .splash.is-still .sp-load, .splash.is-still .sp-grid,
-.splash.is-still .sp-aura, .splash.is-still .sp-meta, .splash.is-still .sp-skip, .splash.is-still .sp-bubble,
-.splash.is-still .sp-smile, .splash.is-still .sp-floor::after { opacity: 1; transform: none; filter: none; }
-.splash.is-still .sp-arm { transform: rotate(-150deg); }
-.splash.is-still .sp-shine { stroke-dashoffset: 0; }
-.splash.is-still .sp-pct { --sp-n: 100; }
-.splash.is-still.is-out { opacity: 0; transition: opacity 0.25s; }
+/* exit: the stage steps back, the disc takes the screen, then lands */
+.splash.is-out { pointer-events: none; animation: spClear 1.05s linear both; }
+.splash.is-out .sp-light { opacity: 1; animation: spGone 1.05s linear both; }
+.splash.is-out .sp-beam, .splash.is-out .sp-skip { opacity: 0; animation: none; }
+.splash.is-out .sp-stage { animation: spLeave 0.34s cubic-bezier(0.5, 0, 0.75, 0) both; }
+.splash.is-out .sp-disc { opacity: 1; animation: spLand 1.05s both; }
 
-@media (max-width: 480px) {
-  .sp-scene { height: 190px; }
-  .sp-robot { width: 124px; height: 155px; }
-  .sp-bubble { left: calc(50% + 46px); top: 8px; font-size: 12px; }
-  .splash.is-3d .sp-scene { height: 270px; }
-  .splash.is-3d .sp-bubble { left: calc(50% + 40px); top: 40px; }
-  .sp-meta { display: none; }
-  .sp-aura-a { width: 300px; height: 300px; left: calc(50% - 240px); }
-  .sp-aura-b { width: 260px; height: 260px; }
+@keyframes spFade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes spUp { to { transform: none; } }
+@keyframes spRise { from { opacity: 0; transform: translateY(1.2rem); } to { opacity: 1; transform: none; } }
+@keyframes spBeamL { from { opacity: 0; transform: rotate(34deg); } 40% { opacity: 1; } to { opacity: 0.8; transform: rotate(-21deg); } }
+@keyframes spBeamR { from { opacity: 0; transform: rotate(-34deg); } 40% { opacity: 1; } to { opacity: 0.8; transform: rotate(21deg); } }
+@keyframes spDisc { from { transform: scale(0); } to { transform: none; } }
+@keyframes spRipple { 0%, 100% { transform: none; } 45% { transform: translateY(-13%); color: #7ff0ab; } }
+@keyframes spClear { 0%, 41% { background-color: #061a13; } 41.1%, 100% { background-color: transparent; } }
+@keyframes spGone { 0%, 41% { opacity: 1; } 41.1%, 100% { opacity: 0; } }
+@keyframes spLeave { to { opacity: 0; transform: scale(0.88); } }
+@keyframes spLand {
+  0% { transform: none; animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.4); }
+  40% { transform: scale(var(--fill, 5)); animation-timing-function: cubic-bezier(0.22, 0.8, 0.3, 1); }
+  84% { opacity: 1; }
+  100% { transform: translate(var(--tx, 0), var(--ty, 0)) scale(var(--ts, 0)); opacity: 0; }
 }
-
-/* ── 3D greeter (hero GLB): timeline waits for the model ── */
-.splash:not(.is-go) .sp-stage, .splash:not(.is-go) .sp-stage * { animation-play-state: paused !important; }
-.splash.is-3d { --shift: 0.45s; }
-.splash.is-3d .sp-scene { width: min(440px, 94vw); height: 320px; place-items: stretch; }
-.splash.is-3d .sp-floor { display: none; }
-.sp-3d { position: absolute; inset: 0; }
-.sp-3d::before {
-  content: "";
-  position: absolute;
-  left: 50%;
-  top: 46%;
-  width: 260px;
-  height: 260px;
-  margin: -130px 0 0 -130px;
-  border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(74, 222, 128, 0.28), rgba(45, 212, 191, 0.08) 60%, transparent);
-  filter: blur(6px);
-  opacity: 0;
-  animation: spFade 0.8s ease-out forwards;
-}
-.splash:not(.is-go) .sp-3d::before { animation-play-state: paused; }
-.sp-3d canvas {
-  -webkit-mask-image: linear-gradient(to bottom, #000 62%, transparent 96%);
-  mask-image: linear-gradient(to bottom, #000 62%, transparent 96%);
-}
-.sp-wait {
-  position: absolute;
-  left: 50%;
-  top: 46%;
-  width: 34px;
-  height: 34px;
-  margin: -17px 0 0 -17px;
-  border-radius: 50%;
-  border: 2px solid rgba(74, 222, 128, 0.15);
-  border-top-color: #4ade80;
-  animation: spSpin 0.8s linear infinite !important;
-  animation-play-state: running !important;
-}
-.splash:not(.is-go) .sp-stage .sp-wait { animation-play-state: running !important; }
-
-/* ── phones: lighter splash (big blurred auras + infinite loops are costly) ── */
-@media (max-width: 767px), (pointer: coarse) {
-  .sp-aura { filter: blur(40px); animation: spFade 1.2s ease-out 0.2s forwards; }
-  .sp-grid { animation: spFade 1.2s ease-out 0.1s forwards; }
-  .sp-ear { animation: none; }
-  /* fade + lift exit instead of the clip-path iris (repaints every frame) */
-  .splash { clip-path: none; }
-  .splash.is-out { animation: spOutFade 0.6s var(--soft) forwards; }
-}
-@keyframes spOutFade { to { opacity: 0; transform: scale(1.04); } }

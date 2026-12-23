@@ -1,19 +1,21 @@
-import { useEffect, useRef, useState } from "react";
-import { Canvas, useFrame } from "@react-three/fiber";
-import { ContactShadows, Environment, Lightformer } from "@react-three/drei";
-import { Bloom, EffectComposer } from "@react-three/postprocessing";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import Robot from "./Robot";
-import Room from "./Room";
-import { HoloPanel, Monitor } from "./Holo";
+import { Monitor } from "./Holo";
 import { createCodeScreen } from "./codeScreen";
-import { createMetricsScreen, createTerminalScreen } from "./holoScreens";
+import { applyStudio } from "./studio";
 
-/* Lazy entry for the hero robot (v2 command centre). Owns the canvas, lights,
-   holo screens, pointer tracking, off-screen pausing and bloom. */
+/* Lazy entry for the hero robot (desktop only; phones get the poster image).
+   Owns the canvas, lights, holo screens, pointer tracking and off-screen
+   pausing.
 
-const CAM = new THREE.Vector3(0.05, 1.22, 3.1);
-const LOOK = new THREE.Vector3(-0.06, 1.0, 0.1);
+   Boot order, so the page never freezes: mount with the render loop off → wait
+   for the GLB → compile every shader in the background (compileAsync) → start
+   the loop → tell the hero, which cross-fades from the poster. */
+
+const CAM = new THREE.Vector3(0.1, 1.3, 3.1);
+const LOOK = new THREE.Vector3(-0.07, 0.97, 0.1);
 
 /** Pointer in canvas NDC; "active" while it is anywhere over the hero. */
 function usePointer(wrap) {
@@ -95,37 +97,94 @@ function createBrain() {
 function createScreens() {
   return {
     code: createCodeScreen(0),
-    code2: createCodeScreen(1),
-    term: createTerminalScreen(),
-    metrics: createMetricsScreen(),
   };
 }
 
-/** Drives the screens from the robot's work rhythm + fires onReady once. */
-function Ticker({ screens, brain, onReady, still }) {
-  const seen = useRef({ deploys: 0, fired: false });
+const SCREEN_STEP = 0.07; // one screen redraw per step, round-robin
+
+/** Drives the screens from the robot's work rhythm. A redraw means a canvas
+ *  repaint + texture upload, so at most one screen updates per step. */
+function Ticker({ screens, brain }) {
+  const since = useRef(0);
   useFrame((_, delta) => {
-    const dt = still ? 99 : Math.min(delta, 0.1);
-    screens.code.update(dt, 0.15 + brain.typing * 0.95);
-    screens.code2.update(dt, 0.1 + brain.typing * 0.6);
-    screens.term.update(still ? 0.016 : dt, 0.4 + brain.typing * 0.6);
-    screens.metrics.update(still ? 0.2 : dt);
-    if (brain.deploys !== seen.current.deploys) {
-      seen.current.deploys = brain.deploys;
-      screens.term.deploy();
-    }
-    if (!seen.current.fired) {
-      seen.current.fired = true;
-      onReady?.();
-    }
+    since.current += Math.min(delta, 0.1);
+    if (since.current < SCREEN_STEP) return;
+    screens.code.update(since.current, 0.15 + brain.typing * 0.95);
+    since.current = 0;
   });
   return null;
 }
 
-/** Camera micro-parallax toward the cursor. */
-function CameraRig({ pointer, still }) {
+/** Compiles the finished scene off the main path, then reports ready. */
+function Boot({ start, onCompiled }) {
+  const gl = useThree((s) => s.gl);
+  const scene = useThree((s) => s.scene);
+  const camera = useThree((s) => s.camera);
+  useEffect(() => {
+    if (!start) return;
+    let alive = true;
+    const done = () => alive && onCompiled();
+    gl.compileAsync(scene, camera).then(done, done);
+    return () => {
+      alive = false;
+    };
+  }, [start, gl, scene, camera, onCompiled]);
+  return null;
+}
+
+/** Fires once after two real frames are on screen. */
+function FirstFrames({ onReady }) {
+  const n = useRef(0);
+  useFrame(() => {
+    if (++n.current === 3) onReady?.();
+  });
+  return null;
+}
+
+/** Keeps the frame rate up on weak GPUs: lowers the pixel ratio in steps when
+ *  the average frame is slow. Never raises it again, so it cannot flicker. */
+function AutoQuality() {
+  const setDpr = useThree((s) => s.setDpr);
+  const s = useRef({ t: 0, n: 0, dpr: 0 });
   useFrame((state, delta) => {
-    if (still) return;
+    const c = s.current;
+    if (delta > 0.25) return; // tab switch
+    c.t += delta;
+    c.n++;
+    if (c.t < 1.5) return;
+    const fps = c.n / c.t;
+    c.t = c.n = 0;
+    const now = state.viewport.dpr;
+    if (fps < 50 && now > 0.8) setDpr(Math.max(0.8, now - 0.2));
+  });
+  return null;
+}
+
+/** Soft round shadow under the chair: one textured plane, no shadow pass. */
+function FloorShadow({ light }) {
+  const map = useMemo(() => {
+    const c = document.createElement("canvas");
+    c.width = c.height = 128;
+    const g = c.getContext("2d");
+    const r = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+    r.addColorStop(0, "rgba(0,0,0,0.9)");
+    r.addColorStop(0.55, "rgba(0,0,0,0.35)");
+    r.addColorStop(1, "rgba(0,0,0,0)");
+    g.fillStyle = r;
+    g.fillRect(0, 0, 128, 128);
+    return new THREE.CanvasTexture(c);
+  }, []);
+  return (
+    <mesh position={[0, 0.003, 0.15]} rotation={[-Math.PI / 2, 0, 0]}>
+      <planeGeometry args={[2.6, 1.9]} />
+      <meshBasicMaterial map={map} transparent opacity={light ? 0.4 : 0.6} depthWrite={false} />
+    </mesh>
+  );
+}
+
+/** Camera micro-parallax toward the cursor. */
+function CameraRig({ pointer }) {
+  useFrame((state, delta) => {
     const p = pointer.current;
     const dt = Math.min(delta, 0.1);
     const cam = state.camera;
@@ -138,25 +197,21 @@ function CameraRig({ pointer, still }) {
   return null;
 }
 
-export default function RobotScene({ onReady, still = false }) {
+export default function RobotScene({ onReady }) {
   const wrap = useRef(null);
   const [visible, setVisible] = useState(true);
   const [screens] = useState(createScreens);
   const [brain] = useState(createBrain);
   const pointer = usePointer(wrap);
-  const [lite] = useState(() => window.innerWidth < 768);
+  const [modelIn, setModelIn] = useState(false);
+  const [compiled, setCompiled] = useState(false);
+  const onModel = useCallback((ok) => setModelIn(ok), []);
+  const onCompiled = useCallback(() => setCompiled(true), []);
   const light = useLightTheme();
-  const [bloom] = useState(
-    () =>
-      window.innerWidth >= 1024 && (navigator.hardwareConcurrency || 8) >= 4,
-  );
 
   useEffect(
     () => () => {
       screens.code.dispose();
-      screens.code2.dispose();
-      screens.term.dispose();
-      screens.metrics.dispose();
     },
     [screens],
   );
@@ -177,12 +232,15 @@ export default function RobotScene({ onReady, still = false }) {
       className="robot-canvas absolute inset-0 pointer-events-none"
     >
       <Canvas
-        frameloop={still ? "demand" : visible ? "always" : "never"}
-        dpr={[1, lite ? 1.25 : 1.6]}
-        camera={{ position: CAM.toArray(), fov: 32 }}
-        onCreated={({ camera }) => camera.lookAt(LOOK)}
+        frameloop={compiled && visible ? "always" : "never"}
+        dpr={[1, 1.5]}
+        camera={{ position: CAM.toArray(), fov: 27 }}
+        onCreated={({ gl, scene, camera }) => {
+          camera.lookAt(LOOK);
+          applyStudio(gl, scene);
+        }}
         gl={{
-          antialias: !bloom,
+          antialias: true,
           alpha: true,
           powerPreference: "high-performance",
         }}
@@ -211,25 +269,15 @@ export default function RobotScene({ onReady, still = false }) {
         />
         <pointLight
           position={[0, 0.95, 0.65]}
-          intensity={0.8}
+          intensity={0.45}
           distance={1.4}
           decay={2}
           color="#4ade80"
         />
 
-        <Room lite={lite} />
-        <Robot pointer={pointer} brain={brain} still={still} lite={lite} />
-        <ContactShadows
-          position={[0, 0.002, 0.1]}
-          opacity={light ? 0.45 : 0.6}
-          scale={3.4}
-          blur={2.6}
-          far={1.1}
-          resolution={lite ? 256 : 512}
-          frames={1}
-        />
+        <Robot pointer={pointer} brain={brain} onModel={onModel} />
+        <FloorShadow light={light} />
 
-        {/* wall of holo screens the android works on */}
         {/* real monitor on the desk, right in front of him */}
         <Monitor
           texture={screens.code.texture}
@@ -237,110 +285,12 @@ export default function RobotScene({ onReady, still = false }) {
           rotation={[0, 1.2, 0]}
           light={light}
         />
-        <HoloPanel
-          texture={screens.code2.texture}
-          position={[-0.42, 1.6, 0.1]}
-          rotation={[0, 0.5, 0.02]}
-          size={[0.5, 0.3]}
-          pointer={pointer}
-          phase={0.7}
-          lite={lite}
-          light={light}
-        />
-        <HoloPanel
-          texture={screens.term.texture}
-          position={[-0.9, 1.38, 0.0]}
-          rotation={[0, 0.75, 0]}
-          size={[0.42, 0.3]}
-          pointer={pointer}
-          phase={1.3}
-          lite={lite}
-          light={light}
-        />
-        {!lite && (
-          <HoloPanel
-            texture={screens.metrics.texture}
-            position={[-0.9, 0.98, 0.28]}
-            rotation={[0, 0.8, 0]}
-            size={[0.36, 0.23]}
-            pointer={pointer}
-            phase={2.6}
-            lite={lite}
-            light={light}
-          />
-        )}
 
-        <Ticker
-          screens={screens}
-          brain={brain}
-          onReady={onReady}
-          still={still}
-        />
-        <CameraRig pointer={pointer} still={still} />
-
-        <Environment resolution={lite ? 64 : 256} environmentIntensity={1.5}>
-          <Lightformer
-            form="rect"
-            intensity={3}
-            position={[0, 3, 3]}
-            scale={[6, 2, 1]}
-          />
-          <Lightformer
-            form="rect"
-            intensity={2}
-            position={[-3, 1.2, 2]}
-            rotation={[0, Math.PI / 3, 0]}
-            scale={[1.2, 3, 1]}
-          />
-          <Lightformer
-            form="rect"
-            intensity={1.4}
-            position={[3, 1.2, 2]}
-            rotation={[0, -Math.PI / 3, 0]}
-            scale={[1, 3, 1]}
-          />
-          <Lightformer
-            form="rect"
-            intensity={1.4}
-            position={[0, 0.5, 4]}
-            scale={[3, 1, 1]}
-          />
-          <Lightformer
-            form="rect"
-            intensity={0.8}
-            position={[0, -2, 1]}
-            rotation={[Math.PI / 2, 0, 0]}
-            scale={[6, 4, 1]}
-          />
-          <Lightformer
-            form="rect"
-            intensity={3}
-            color="#4ade80"
-            position={[-4, 1.5, -2]}
-            rotation={[0, Math.PI / 2, 0]}
-            scale={[3, 0.5, 1]}
-          />
-          <Lightformer
-            form="rect"
-            intensity={2.6}
-            color="#2dd4bf"
-            position={[4, 2, -2]}
-            rotation={[0, -Math.PI / 2, 0]}
-            scale={[3, 0.5, 1]}
-          />
-        </Environment>
-
-        {bloom && !still && !localStorage.getItem("noBloom") && (
-          <EffectComposer multisampling={4}>
-            <Bloom
-              mipmapBlur
-              luminanceThreshold={1.15}
-              luminanceSmoothing={0.1}
-              intensity={0.7}
-              radius={0.6}
-            />
-          </EffectComposer>
-        )}
+        <Ticker screens={screens} brain={brain} />
+        <CameraRig pointer={pointer} />
+        <AutoQuality />
+        <Boot start={modelIn} onCompiled={onCompiled} />
+        <FirstFrames onReady={onReady} />
       </Canvas>
     </div>
   );

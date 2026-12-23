@@ -1,14 +1,15 @@
 import { BrandGitHub, BrandLinkedIn } from "./icons/BrandIcons";
 import { ArrowRight, Download } from "lucide-react";
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useState, useSyncExternalStore } from "react";
 import { useNavigate } from "react-router-dom";
 import { usePortfolio } from "../hooks/usePortfolio";
-import { useCountUp, useMagnetic, useScrollParallax } from "../hooks/heroMotion";
+import { useCountUp, useMagnetic, useScrollParallax, usePointerDepth } from "../hooks/heroMotion";
 
+import InspectMode from "./InspectMode";
 import SceneBoundary from "./three/SceneBoundary";
-import RobotHud from "./RobotHud";
 
-const RobotScene = lazy(() => import("./three/robot/RobotScene"));
+const loadScene = () => import("./three/robot/RobotScene");
+const RobotScene = lazy(loadScene);
 
 // Animated stat number — counts up once visible (reduced motion: instant)
 function StatValue({ num, decimals = 0, suffix = "", delay = 0 }) {
@@ -22,56 +23,56 @@ function StatValue({ num, decimals = 0, suffix = "", delay = 0 }) {
 }
 
 /** True once the preloader has lifted (html.is-ready / "sa:ready" event). */
+const subscribeReady = (cb) => {
+  window.addEventListener("sa:ready", cb);
+  return () => window.removeEventListener("sa:ready", cb);
+};
+const isReady = () => document.documentElement.classList.contains("is-ready");
+// useSyncExternalStore re-checks on subscribe: when the splash is skipped it
+// announces "ready" before the hero is listening
 function useReady() {
-  const [ready, setReady] = useState(
-    () => typeof document !== "undefined" && document.documentElement.classList.contains("is-ready")
-  );
-  useEffect(() => {
-    const onReady = () => setReady(true);
-    window.addEventListener("sa:ready", onReady);
-    return () => window.removeEventListener("sa:ready", onReady);
-  }, []);
-  return ready;
+  return useSyncExternalStore(subscribeReady, isReady, () => false);
 }
 
-/** True a beat after `ready`: the splash fade-out (~0.65s) finishes and the
- *  browser is idle before the heavy 3D scene parses — no hitch mid-fade. */
-function useBootAfter(ready) {
+/** Downloads the 3D code + model while the splash plays (network only), then
+ *  mounts the scene once the splash has left and the browser is idle. */
+function useBoot3D(want, ready) {
   const [boot, setBoot] = useState(false);
   useEffect(() => {
-    if (!ready) return;
-    let idle = 0;
+    if (!want) return;
+    const idle = window.requestIdleCallback || ((f) => setTimeout(f, 200));
+    const cancel = window.cancelIdleCallback || clearTimeout;
+    let id = 0;
     const t = setTimeout(() => {
-      if ("requestIdleCallback" in window) idle = window.requestIdleCallback(() => setBoot(true), { timeout: 600 });
-      else setBoot(true);
-    }, 700);
+      id = idle(() => (ready ? setBoot(true) : loadScene().catch(() => {})), { timeout: 800 });
+    }, ready ? 900 : 300);
     return () => {
       clearTimeout(t);
-      if (idle) window.cancelIdleCallback(idle);
+      cancel(id);
     };
-  }, [ready]);
+  }, [want, ready]);
   return boot;
 }
 
-/** "3d" | "still" (one rendered frame, no render loop) | "static" (no WebGL).
- *  Phones/tablets get "still": the robot is drawn once, so scrolling stays
- *  smooth. Weak or data-saver devices skip WebGL entirely. */
-function pick3DMode() {
-  if (typeof window === "undefined") return "static";
+/** Live 3D only where it runs well. Everyone else keeps the pre-rendered
+ *  picture of the same scene: phones, tablets, weak or data-saver devices. */
+function wants3D() {
+  if (typeof window === "undefined") return false;
   const mq = (q) => window.matchMedia(q).matches;
-  const mem = navigator.deviceMemory || 8;
-  const cores = navigator.hardwareConcurrency || 8;
-  if (mem <= 2 || navigator.connection?.saveData) return "static";
-  try {
-    const c = document.createElement("canvas");
-    if (!(c.getContext("webgl2") || c.getContext("webgl"))) return "static";
-  } catch {
-    return "static";
-  }
-  const handheld = mq("(max-width: 1023px)") || mq("(pointer: coarse)");
-  if (handheld && (mem < 4 || cores < 4)) return "static";
-  if (handheld || mq("(prefers-reduced-motion: reduce)")) return "still";
-  return "3d";
+  if (!mq("(min-width: 1024px)") || !mq("(pointer: fine)") || mq("(prefers-reduced-motion: reduce)")) return false;
+  if ((navigator.deviceMemory || 8) < 4 || (navigator.hardwareConcurrency || 8) < 4) return false;
+  if (navigator.connection?.saveData) return false;
+  return !!window.WebGL2RenderingContext;
+}
+
+/** Pre-rendered robot (assets-src/capture): on screen from the first paint. */
+function RobotPoster({ hidden }) {
+  return ["dark", "light"].map((t) => (
+    <picture key={t} className={`robot-poster robot-poster-${t} ${hidden ? "is-hidden" : ""}`}>
+      <source type="image/avif" srcSet={`/robot/hero-${t}-sm.avif 720w, /robot/hero-${t}.avif 1200w`} sizes="(min-width: 1024px) 640px, 460px" />
+      <img src={`/robot/hero-${t}.webp`} alt="" width="1200" height="1111" loading="lazy" decoding="async" />
+    </picture>
+  ));
 }
 
 /** Cycles through roles with a soft slide/blur swap (reduced motion: first role only). */
@@ -91,12 +92,12 @@ function RoleRotator({ roles }) {
 }
 
 const DEFAULT_TECH = [
-  { name: "React", c: "#61dafb" },
-  { name: "Node.js", c: "#4ade80" },
-  { name: "Firebase", c: "#fbbf24" },
-  { name: "Java", c: "#f97316" },
-  { name: "Flutter", c: "#38bdf8" },
-  { name: "SQL", c: "#a78bfa" },
+  { name: "React" },
+  { name: "Node.js" },
+  { name: "Firebase" },
+  { name: "Java" },
+  { name: "Flutter" },
+  { name: "SQL" },
 ];
 
 const DEFAULT_STATS = [
@@ -117,9 +118,10 @@ export default function Hero() {
   const { personal } = usePortfolio();
   const navigate = useNavigate();
   const ready = useReady();
-  const boot3D = useBootAfter(ready);
-  const [mode] = useState(pick3DMode);
+  const [live] = useState(wants3D);
+  const boot3D = useBoot3D(live, ready);
   const [sceneReady, setSceneReady] = useState(false);
+  const depthRef = usePointerDepth();
   const magneticPrimary = useMagnetic();
   const magneticTalk = useMagnetic();
   const parallaxRef = useScrollParallax({ rate: 0.06, fade: 0.5, blur: 0 });
@@ -129,54 +131,25 @@ export default function Hero() {
   const STATS = personal.heroStats?.length ? personal.heroStats : DEFAULT_STATS;
   const [first, ...rest] = personal.name.split(" ");
   const roles = (personal.roles?.length ? personal.roles : ["Full Stack Developer"]).slice(0, 5);
-  const sectionRef = useRef(null);
-
-  // cursor spotlight: one CSS var write per frame, no React renders
-  useEffect(() => {
-    const el = sectionRef.current;
-    if (!el || !window.matchMedia("(pointer: fine)").matches) return;
-    let raf = 0;
-    const onMove = (e) => {
-      cancelAnimationFrame(raf);
-      raf = requestAnimationFrame(() => {
-        const r = el.getBoundingClientRect();
-        el.style.setProperty("--mx", `${e.clientX - r.left}px`);
-        el.style.setProperty("--my", `${e.clientY - r.top}px`);
-      });
-    };
-    el.addEventListener("pointermove", onMove);
-    return () => {
-      el.removeEventListener("pointermove", onMove);
-      cancelAnimationFrame(raf);
-    };
-  }, []);
-
   return (
-    <section ref={sectionRef} id="home" className="hero-clean relative min-h-[92svh] flex items-center overflow-hidden pt-28 pb-16 md:pt-24">
-      {/* Soft ambient glow + faint grid — depth without clutter */}
-      <div className="hero-clean-glow" aria-hidden="true" />
-      <div className="hero-clean-grid" aria-hidden="true" />
-      <div className="hero-aurora" aria-hidden="true"><i /><i /><i /></div>
-      <div className="hero-spotlight" aria-hidden="true" />
-
-      <div className="container-x relative z-10 w-full grid items-center gap-10 lg:grid-cols-[1fr_1.1fr]">
-        {/* ── Copy ─────────────────────────────────────────────────────── */}
-        <div ref={parallaxRef} className={`hero-gate ${ready ? "is-ready" : ""}`}>
-          <div className="hero-eyebrow inline-flex items-center gap-2 mb-6 text-[13px] text-text-secondary" style={{ "--d": "0s" }}>
-            <span className="relative flex h-2 w-2">
-              {personal.available && <span className="pulse-ring absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-60" />}
-              <span className={`relative inline-flex h-2 w-2 rounded-full ${personal.available ? "bg-emerald-400" : "bg-text-muted"}`} />
+    <section id="home" ref={depthRef} className="hero">
+      <div className={`hero-disc ${ready ? "is-ready" : ""}`} aria-hidden="true"><i /></div>
+      <div className="hero-glow" aria-hidden="true" />
+      <div className="container-x">
+        <h1 className={`hero-name font-display ${ready ? "is-ready" : ""}`} aria-label={personal.name}>
+          {[first, rest.join(" ")].filter(Boolean).map((w, i) => (
+            <span key={w} className="hero-word" aria-hidden="true">
+              {[...w].map((c, k) => (
+                <span key={k} style={{ "--i": k + (i ? first.length : 0) }}>{c === " " ? "\u00a0" : c}</span>
+              ))}
             </span>
-            {personal.available ? "Available for new projects" : "Currently unavailable"}
-          </div>
+          ))}
+          <span className="name-frame" aria-hidden="true"><i /><i /><i /><i /></span>
+        </h1>
 
-          <h1 className="font-display font-semibold tracking-[-0.025em] leading-[1.02] text-[clamp(2.4rem,4.6vw,4.25rem)]" style={{ "--d": "0.08s" }}>
-            <span className="text-text-primary">{first}</span>{" "}
-            <span className="text-gradient-indigo">{rest.join(" ")}.</span>
-          </h1>
-
-          <p className="mt-4 flex items-center gap-2 font-body text-lg font-medium text-text-primary/85" style={{ "--d": "0.18s" }}>
-            <span className="font-mono text-accent-indigo" aria-hidden="true">&gt;</span>
+        <div className="hero-stage">
+        <div ref={parallaxRef} className={`hero-gate hero-copy ${ready ? "is-ready" : ""}`}>
+          <p className="hero-role" style={{ "--d": "0.25s" }}>
             <RoleRotator roles={roles} />
           </p>
 
@@ -184,14 +157,9 @@ export default function Hero() {
             {personal.bio}
           </p>
 
-          <ul className="mt-5 flex max-w-[34rem] flex-wrap gap-2" style={{ "--d": "0.3s" }} aria-label="Tech I ship with">
-            {TECH.map((t) => (
-              <li key={t.name} className="tech-chip" style={{ "--c": t.c || t.color || "#4ade80" }}>
-                <span className="tech-dot" aria-hidden="true" />
-                {t.name}
-              </li>
-            ))}
-          </ul>
+          <p className="hero-tech" style={{ "--d": "0.35s" }}>
+            Works with {TECH.map((t) => t.name).join(", ")}
+          </p>
 
           <div className="mt-8 flex flex-wrap items-center gap-3" style={{ "--d": "0.34s" }}>
             <button
@@ -200,7 +168,7 @@ export default function Hero() {
               className="magnetic btn-primary group flex items-center gap-2.5 rounded-full px-5 py-3 font-body text-sm font-semibold"
             >
               View projects
-              <ArrowRight size={15} strokeWidth={2.5} className="transition-transform group-hover:translate-x-1" aria-hidden="true" />
+              <ArrowRight size={15} className="transition-transform group-hover:translate-x-1" aria-hidden="true" />
             </button>
             <button
               ref={magneticTalk}
@@ -209,7 +177,7 @@ export default function Hero() {
             >
               Contact me
             </button>
-            <span className="mx-1 hidden h-6 w-px bg-border-mid sm:block" aria-hidden="true" />
+            <span className="h-0 basis-full sm:mx-1 sm:h-6 sm:w-px sm:basis-auto sm:bg-border-mid" aria-hidden="true" />
             {[
               { label: "GitHub", href: personal.github, icon: GitHubIcon },
               { label: "LinkedIn", href: personal.linkedin, icon: LinkedInIcon },
@@ -230,57 +198,43 @@ export default function Hero() {
               download
               className="ml-1 inline-flex items-center gap-1.5 text-[13px] font-medium text-text-secondary hover:text-accent-indigo transition-colors"
             >
-              <Download size={14} strokeWidth={2} aria-hidden="true" />
+              <Download size={14} aria-hidden="true" />
               CV
             </a>
           </div>
 
-          {/* Stats — glass cards */}
-          <div className="mt-10 grid max-w-[34rem] grid-cols-2 gap-2.5 sm:grid-cols-4" style={{ "--d": "0.42s" }}>
+          <InspectMode />
+
+          <dl className="hero-stats" style={{ "--d": "0.5s" }}>
             {STATS.map((s, i) => (
-              <div key={s.label} className="stat-glass">
-                <p className="font-display text-2xl font-semibold tracking-tight text-text-primary">
+              <div key={s.label}>
+                <dd className="font-display">
                   <StatValue num={Number(s.num) || 0} decimals={Number(s.decimals) || 0} suffix={s.suffix || ""} delay={500 + i * 90} />
-                </p>
-                <p className="mt-0.5 whitespace-nowrap text-xs text-text-muted">{s.label}</p>
+                </dd>
+                <dt>{s.label}</dt>
               </div>
             ))}
-          </div>
+          </dl>
         </div>
 
         {/* ── Visual: 3D developer robot ───────────────────────────────── */}
-        <div className="relative mx-auto aspect-[1.08/1] w-full max-w-[640px] max-lg:max-w-[460px] max-md:order-first max-md:max-w-[340px] max-md:-mb-4 lg:-mr-6" aria-hidden="true">
-          <div className="robot-stage-glow" />
-          {mode === "static" ? (
-            <div className="orb-fallback hero-clean-orb" />
-          ) : (
-            <SceneBoundary fallback={<div className="orb-fallback hero-clean-orb" />}>
-              {!sceneReady && <div className="robot-skeleton"><span>booting robot…</span></div>}
-              {/* boot the 3D scene only after the splash lifts — it no longer
-                  competes with the intro for the main thread / GPU */}
-              {boot3D && (
+        <div className="hero-robot" aria-hidden="true">
+          {/* the picture shows at once; live 3D cross-fades over it when ready */}
+          <div className={`robot-enter ${ready ? "is-ready" : ""}`}>
+            <RobotPoster hidden={sceneReady} />
+            {boot3D && (
+              <SceneBoundary fallback={null}>
                 <Suspense fallback={null}>
-                  <div className={`absolute inset-0 transition-opacity duration-1000 ${sceneReady ? "opacity-100" : "opacity-0"}`}>
-                    <RobotScene still={mode === "still"} onReady={() => setSceneReady(true)} />
+                  <div className={`robot-live ${sceneReady ? "is-on" : ""}`}>
+                    <RobotScene onReady={() => setSceneReady(true)} />
                   </div>
                 </Suspense>
-              )}
-            </SceneBoundary>
-          )}
-          {mode === "3d" && sceneReady && <RobotHud />}
+              </SceneBoundary>
+            )}
+          </div>
         </div>
       </div>
-
-      <a href="#about" className="hero-scroll" aria-label="Scroll to next section">
-        <span className="hero-scroll-mouse" aria-hidden="true"><i /></span>
-        <span>Scroll</span>
-      </a>
-
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-24"
-        style={{ background: "linear-gradient(to bottom, transparent, rgb(var(--bg-primary)))" }}
-      />
+      </div>
     </section>
   );
 }

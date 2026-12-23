@@ -5,18 +5,18 @@
 
 export const TAG_COLORS = {
   Education: "#22c55e",
-  Desktop: "#10b981",
+  Desktop: "#22c55e",
   "Full-Stack": "#22c55e",
-  Internship: "#f59e0b",
-  "Client Work": "#2dd4bf",
-  Next: "#10b981",
+  Internship: "#e3b968",
+  "Client Work": "#4ade80",
+  Next: "#22c55e",
 };
 
 export const TAG_GRADIENTS = {
-  Education: ["#22c55e", "#10b981"],
-  Desktop: ["#10b981", "#2dd4bf"],
-  "Full-Stack": ["#22c55e", "#2dd4bf"],
-  Internship: ["#f59e0b", "#f97316"],
-  "Client Work": ["#2dd4bf", "#10b981"],
-  Next: ["#10b981", "#2dd4bf"],
+  Education: ["#22c55e", "#22c55e"],
+  Desktop: ["#22c55e", "#4ade80"],
+  "Full-Stack": ["#22c55e", "#4ade80"],
+  Internship: ["#e3b968", "#f97316"],
+  "Client Work": ["#4ade80", "#22c55e"],
+  Next: ["#22c55e", "#4ade80"],
 };

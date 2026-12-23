@@ -164,3 +164,46 @@ export function useScrollParallax({ rate = 0.16, fade = 0.5, blur = 0 } = {}) {
 
   return ref;
 }
+
+/** Cursor position over an element as --px / --py (-1 to 1). CSS moves the
+ *  hero's layers by different amounts, which reads as depth. Mouse only. */
+export function usePointerDepth() {
+  const ref = useRef(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || !window.matchMedia("(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)").matches) return undefined;
+    let raf = 0;
+    const letters = [...el.querySelectorAll(".hero-word > span")];
+    let spots = []; // letter centres as offsets inside the hero, re-measured now and then
+    let measuredAt = -1e4;
+    const measure = () => {
+      measuredAt = performance.now();
+      const r = el.getBoundingClientRect();
+      spots = letters.map((n) => {
+        const b = n.getBoundingClientRect();
+        return { n, x: b.left + b.width / 2 - r.left, y: b.top + b.height / 2 - r.top, h: b.height };
+      });
+    };
+    const move = (e) => {
+      if (raf) return;
+      raf = requestAnimationFrame(() => {
+        raf = 0;
+        const r = el.getBoundingClientRect();
+        el.style.setProperty("--px", (((e.clientX - r.left) / r.width) * 2 - 1).toFixed(3));
+        el.style.setProperty("--py", (((e.clientY - r.top) / r.height) * 2 - 1).toFixed(3));
+        if (performance.now() - measuredAt > 1500) measure();
+        const mx = e.clientX - r.left;
+        const my = e.clientY - r.top;
+        spots.forEach(({ n, x, y, h }) => {
+          const near = Math.max(0, 1 - Math.hypot(mx - x, (my - y) * 1.3) / h);
+          n.style.setProperty("--lift", (near * near * (3 - 2 * near)).toFixed(3));
+        });
+      });
+    };
+    const leave = () => { el.style.setProperty("--px", 0); el.style.setProperty("--py", 0); letters.forEach((n) => n.style.setProperty("--lift", 0)); };
+    el.addEventListener("pointermove", move, { passive: true });
+    el.addEventListener("pointerleave", leave);
+    return () => { cancelAnimationFrame(raf); el.removeEventListener("pointermove", move); el.removeEventListener("pointerleave", leave); };
+  }, []);
+  return ref;
+}

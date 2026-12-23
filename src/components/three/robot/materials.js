@@ -7,17 +7,17 @@ import * as THREE from "three";
 const hdr = (hex, k) => new THREE.Color(hex).multiplyScalar(k);
 
 export const M = {
-  silver: new THREE.MeshPhysicalMaterial({ color: "#e8eeeb", roughness: 0.26, metalness: 0.88, clearcoat: 0.8, clearcoatRoughness: 0.12 }),
-  face: new THREE.MeshPhysicalMaterial({ color: "#c4ccc8", roughness: 0.2, metalness: 0.9, clearcoat: 1, clearcoatRoughness: 0.06 }),
-  graphite: new THREE.MeshPhysicalMaterial({ color: "#2a302e", roughness: 0.3, metalness: 0.9, clearcoat: 0.5 }),
+  silver: new THREE.MeshStandardMaterial({ color: "#e8eeeb", roughness: 0.26, metalness: 0.88 }),
+  face: new THREE.MeshStandardMaterial({ color: "#c4ccc8", roughness: 0.2, metalness: 0.9 }),
+  graphite: new THREE.MeshStandardMaterial({ color: "#2a302e", roughness: 0.3, metalness: 0.9 }),
   joint: new THREE.MeshStandardMaterial({ color: "#141917", roughness: 0.22, metalness: 1 }),
   chrome: new THREE.MeshStandardMaterial({ color: "#c3ccc8", roughness: 0.08, metalness: 1 }),
-  socket: new THREE.MeshPhysicalMaterial({ color: "#050807", roughness: 0.05, metalness: 0.6, clearcoat: 1 }),
+  socket: new THREE.MeshStandardMaterial({ color: "#050807", roughness: 0.05, metalness: 0.6 }),
   glow: new THREE.MeshBasicMaterial({ color: hdr("#4ade80", 2.2), toneMapped: false }),
   seam: new THREE.MeshBasicMaterial({ color: hdr("#22c55e", 1.6), toneMapped: false }),
-  deskTop: new THREE.MeshPhysicalMaterial({ color: "#0d1210", roughness: 0.2, metalness: 0.5, clearcoat: 1, clearcoatRoughness: 0.1 }),
-  deskFrame: new THREE.MeshStandardMaterial({ color: "#1b2220", roughness: 0.3, metalness: 0.9 }),
-  chair: new THREE.MeshStandardMaterial({ color: "#121715", roughness: 0.55, metalness: 0.4 }),
+  deskTop: new THREE.MeshStandardMaterial({ color: "#dfe7e1", roughness: 0.32, metalness: 0.1 }),
+  deskFrame: new THREE.MeshStandardMaterial({ color: "#b9c6bd", roughness: 0.35, metalness: 0.4 }),
+  chair: new THREE.MeshStandardMaterial({ color: "#1c4a39", roughness: 0.6, metalness: 0.15 }),
   wall: new THREE.MeshStandardMaterial({ color: "#0a100d", roughness: 0.85, metalness: 0.1 }),
   floor: new THREE.MeshStandardMaterial({ color: "#070b09", roughness: 0.32, metalness: 0.55 }),
   cable: new THREE.MeshStandardMaterial({ color: "#0b0f0d", roughness: 0.6, metalness: 0.2 }),
@@ -35,3 +35,11 @@ export const coreMat = new THREE.MeshBasicMaterial({ color: EYE_BASE.clone(), to
 export const keyMat = new THREE.MeshBasicMaterial({ color: "#ffffff", transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
 export const KEY_BASE = new THREE.Color("#000000");
 export const KEY_LIT = hdr("#4ade80", 2.2);
+
+/** The robot's face, drawn on his visor by the shader in RobotModel. */
+export const face = {
+  uBlink: { value: 0 },
+  uSmile: { value: 0 },
+  uWide: { value: 1 },
+  uGaze: { value: new THREE.Vector2() },
+};

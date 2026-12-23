@@ -1,17 +1,19 @@
 import { Component, useEffect, useRef, useState } from "react";
-import { useFrame } from "@react-three/fiber";
-import { useGLTF } from "@react-three/drei";
+import { useFrame, useLoader } from "@react-three/fiber";
+import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { DRACOLoader } from "three/examples/jsm/loaders/DRACOLoader.js";
 import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
 import * as THREE from "three";
-import { M, eyeMat, coreMat } from "./materials";
+import { M, eyeMat, face } from "./materials";
 
 /* Rigged GLB android (TRELLIS mesh, skeleton added by assets-src/rig-robot.py).
-   Replaces the code-built upper body once loaded; the code body stays as the
-   fallback while loading or if the file fails. Bones are posed procedurally
+   The hero shows a pre-rendered poster until it is loaded and compiled (or for
+   good, if the file fails). Bones are posed procedurally
    from the shared robot state (typing rhythm, wave, head look). */
 
 const URL = "/models/robot.glb";
-const DRACO = "/draco/";
+const draco = new DRACOLoader().setDecoderPath("/draco/").setWorkerLimit(1);
+const withDraco = (loader) => loader.setDRACOLoader(draco);
 const SCALE = 1.1;
 const OFFSET = [0, 0.92, 0];
 const { damp, lerp } = THREE.MathUtils;
@@ -28,64 +30,76 @@ const BONES = ["neck", "head", "chest", "spine"];
   BONES.push(`upperArm${s}`, `forearm${s}`, `hand${s}`),
 );
 
+/* The scan has one colour texture. Split it into real finishes in the shader:
+   light texels = satin pearl shell, dark texels = graphite joints, blue texels
+   (chest lens, headphones) = light sources that follow eyeMat. The visor is a
+   small display: eyes are drawn on it, so they can look, blink and smile. */
+function finish(m) {
+  m.metalness = 1;
+  m.roughness = 1;
+  m.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, face, { uGlow: { value: eyeMat.color } });
+    sh.vertexShader = sh.vertexShader
+      .replace("#include <common>", "#include <common>\nvarying vec3 vRest;")
+      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvRest = position;");
+    sh.fragmentShader = sh.fragmentShader
+      .replace(
+        "#include <common>",
+        `#include <common>
+        uniform vec3 uGlow; uniform vec2 uGaze; uniform float uBlink, uSmile, uWide;
+        varying vec3 vRest;
+        float rLens, rShell, rEye;
+        float eyeAt(vec2 p) {
+          vec2 h = vec2(0.0165, mix(0.0225, 0.0012, uBlink)) * uWide;
+          float r = min(h.x, h.y) * 0.98;
+          vec2 q = abs(p) - h + r;
+          float open = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
+          // smile: a thick upward arc
+          vec2 s = p + vec2(0.0, 0.010);
+          float arc = max(abs(length(s) - 0.0185) - 0.0046, -s.y - 0.001);
+          return mix(open, arc, uSmile);
+        }`,
+      )
+      .replace(
+        "#include <map_fragment>",
+        `#include <map_fragment>
+        vec3 rc = diffuseColor.rgb;
+        float lum = dot(rc, vec3(0.333));
+        rLens = smoothstep(0.05, 0.22, rc.b - rc.r);
+        rShell = smoothstep(0.10, 0.34, lum);
+        vec2 fp = vRest.xy - vec2(0.0, 0.322);
+        float visor = step(0.085, vRest.z) * (1.0 - smoothstep(0.9, 1.0, length(fp / vec2(0.105, 0.045))));
+        rShell *= 1.0 - visor * step(rc.r, rc.b - 0.02);
+        rLens *= 1.0 - visor;
+        float ed = eyeAt(vec2(abs(fp.x) - 0.047, fp.y) - vec2(sign(fp.x) * uGaze.x, uGaze.y));
+        rEye = visor * (1.0 - rShell);
+        float halo = rEye * exp(-max(ed, 0.0) * 170.0) * 0.16;
+        rEye = rEye * (1.0 - smoothstep(-0.0008, 0.0012, ed)) + halo;
+        diffuseColor.rgb = mix(vec3(0.030, 0.042, 0.038), vec3(0.80, 0.84, 0.81) * (0.72 + 0.4 * lum), rShell);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.0, 0.02, 0.012), max(rLens, visor * (1.0 - rShell)));`,
+      )
+      .replace("#include <roughnessmap_fragment>", "float roughnessFactor = mix(mix(0.34, 0.27, rShell), 0.12, max(rLens, visor * (1.0 - rShell)));")
+      .replace("#include <metalnessmap_fragment>", "float metalnessFactor = mix(0.85, 0.42, rShell) * (1.0 - max(rLens, visor));")
+      .replace("#include <emissivemap_fragment>", "totalEmissiveRadiance += uGlow * (rLens * (0.12 + 0.75 * rc.b) + rEye * 0.62);");
+  };
+  return m;
+}
+
 function build(scene) {
   const root = clone(scene);
   root.traverse((o) => {
     if (o.isMesh) {
       o.frustumCulled = false;
-      const m = o.material.clone();
-      m.metalness = 0.82;
-      m.roughness = 0.24;
-      m.envMapIntensity = 1.7;
-      o.material = m;
+      o.material = finish(o.material.clone());
     }
   });
   root.updateMatrixWorld(true);
   const rootQ = root.getWorldQuaternion(new THREE.Quaternion()).invert();
-  const attach = (boneName, obj, p, yaw = 0) => {
-    const bone = root.getObjectByName(boneName);
-    if (!bone) return;
-    const v = root.localToWorld(new THREE.Vector3(...p));
-    bone.worldToLocal(v);
-    obj.position.copy(v);
-    const bq = bone.getWorldQuaternion(new THREE.Quaternion());
-    obj.quaternion
-      .copy(bq.invert().multiply(rootQ.clone().invert()))
-      .multiply(
-        new THREE.Quaternion().setFromAxisAngle(
-          new THREE.Vector3(0, 1, 0),
-          yaw,
-        ),
-      );
-    bone.add(obj);
-  };
-  const disc = (r, mat) => new THREE.Mesh(new THREE.CircleGeometry(r, 28), mat);
-  const eyes = new THREE.Group();
-  eyes.name = "eyes";
-  [-1, 1].forEach((s) => {
-    const e = disc(0.019, eyeMat);
-    e.position.x = s * 0.055;
-    e.rotation.y = s * 0.3;
-    eyes.add(e);
-  });
-  attach("head", eyes, [0, 0.335, 0.158]);
-  [-1, 1].forEach((s) => {
-    const ring = new THREE.Mesh(
-      new THREE.TorusGeometry(0.034, 0.003, 8, 40, Math.PI * 1.6),
-      M.glow,
-    );
-    ring.name = `ear${s}`;
-    attach("head", ring, [s * 0.137, 0.346, -0.038], s * (Math.PI / 2));
-  });
-  attach("chest", disc(0.022, coreMat), [0, 0.03, 0.165]);
-
   // "shh" index finger: the scan has no finger bones, so a slim chrome
   // capsule rises out of the right hand while the gesture plays
   const hand = root.getObjectByName(`hand${WAVE_SIDE === 1 ? "L" : "R"}`);
   if (hand) {
-    let skin = null;
-    root.traverse((o) => !skin && o.isMesh && (skin = o.material));
-    const finger = new THREE.Mesh(new THREE.CapsuleGeometry(0.0085, 0.05, 4, 10), skin);
+    const finger = new THREE.Mesh(new THREE.CapsuleGeometry(0.0085, 0.05, 4, 10), M.graphite);
     finger.name = "shhFinger";
     finger.visible = false;
     hand.add(finger);
@@ -130,7 +144,7 @@ function pose(bone, r, x, y, z, k, delta, ax = 0, ay = 0, az = 0) {
 }
 
 export default function RobotModel({ st, onReady, gesture = "shh" }) {
-  const { scene } = useGLTF(URL, DRACO);
+  const { scene } = useLoader(GLTFLoader, URL, withDraco);
   const [model] = useState(() => build(scene));
   const holder = useRef(null);
   const cache = useRef(null);
@@ -146,8 +160,6 @@ export default function RobotModel({ st, onReady, gesture = "shh" }) {
     if (!cache.current) {
       const c = {};
       BONES.forEach((n) => (c[n] = g.getObjectByName(n)));
-      c.eyes = g.getObjectByName("eyes");
-      c.ears = [g.getObjectByName("ear-1"), g.getObjectByName("ear1")];
       c.finger = g.getObjectByName("shhFinger");
       cache.current = c;
     }
@@ -291,10 +303,17 @@ export default function RobotModel({ st, onReady, gesture = "shh" }) {
       c.finger.parent.getWorldQuaternion(_wq).invert();
       c.finger.quaternion.copy(_wq).multiply(_fq.setFromAxisAngle(_ax, S.fq));
     }
-    if (c.eyes) c.eyes.scale.set(1 + flash * 0.35, (1 + flash * 0.35) * (1 - we * 0.45), 1);
-    c.ears.forEach(
-      (e) => e && (e.rotation.z += delta * (0.6 + work * 1.6 + wave * 3)),
-    );
+    // face: blinks every few seconds, eyes lead the head, smiles when he waves
+    if (c.blinkAt === undefined) c.blinkAt = t + 1.2;
+    const bl = (t - c.blinkAt) / 0.17;
+    if (bl > 1) c.blinkAt = t + 1.8 + ((Math.sin(t * 91.7) + 1) / 2) * 3.2;
+    const lid = st.current.lid ?? 0; // splash: eyes start closed
+    face.uBlink.value = Math.max(lid, bl > 0 && bl < 1 ? Math.sin(bl * Math.PI) : 0);
+    const gz = face.uGaze.value;
+    gz.x = damp(gz.x, THREE.MathUtils.clamp(yaw * 0.02 + scanY * 0.08, -0.014, 0.014), 14, delta);
+    gz.y = damp(gz.y, THREE.MathUtils.clamp(-pitch * 0.018, -0.008, 0.008), 14, delta);
+    face.uSmile.value = damp(face.uSmile.value, st.current.smile ?? (we > 0.5 ? 1 : 0), 9, delta);
+    face.uWide.value = 1 + flash * 0.25;
   });
 
   return (
@@ -307,9 +326,9 @@ export default function RobotModel({ st, onReady, gesture = "shh" }) {
   );
 }
 
-useGLTF.preload(URL, DRACO);
+useLoader.preload(GLTFLoader, URL, withDraco);
 
-/** Keeps the code-built body if the GLB fails to load or parse. */
+/** GLB failed to load or parse: render nothing, the hero poster stays up. */
 export class ModelBoundary extends Component {
   state = { failed: false };
   static getDerivedStateFromError() {

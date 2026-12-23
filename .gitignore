@@ -39,3 +39,6 @@ coverage
 
 # admin panel — local message inbox (file driver only; production uses GitHub)
 /data/
+
+# robot capture frames (dev tool output)
+assets-src/capture/frames

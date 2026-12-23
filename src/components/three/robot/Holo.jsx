@@ -1,162 +1,10 @@
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
-import { RoundedBox } from "@react-three/drei";
+import RBox from "./RBox";
 import * as THREE from "three";
 import { M, keyMat, KEY_BASE, KEY_LIT } from "./materials";
 
-const { damp } = THREE.MathUtils;
 const _c = new THREE.Color();
-const _a = new THREE.Vector3();
-const _b = new THREE.Vector3();
-
-/** Floating holographic panel: tilts toward the cursor, glitches as it passes. */
-export function HoloPanel({
-  texture,
-  position,
-  rotation = [0, 0, 0],
-  size,
-  pointer,
-  phase = 0,
-  lite,
-  light,
-}) {
-  const inner = useRef(null);
-  const text = useRef(null);
-  const back = useRef(null);
-  const sweep = useRef(null);
-  const g = useRef({ hover: false, glitchAt: -9, tx: 0, ty: 0 });
-  const [w, h] = size;
-
-  const corners = useMemo(() => {
-    const L = Math.min(w, h) * 0.16;
-    const out = [];
-    for (const sx of [-1, 1]) {
-      for (const sy of [-1, 1]) {
-        out.push({
-          p: [sx * (w / 2 - L / 2), sy * (h / 2), 0.003],
-          s: [L, 0.006, 0.002],
-        });
-        out.push({
-          p: [sx * (w / 2), sy * (h / 2 - L / 2), 0.003],
-          s: [0.006, L, 0.002],
-        });
-      }
-    }
-    return out;
-  }, [w, h]);
-
-  useFrame((state, rawDelta) => {
-    const dt = Math.min(rawDelta, 0.1);
-    const t = state.clock.elapsedTime;
-    const p = pointer.current;
-    const st = g.current;
-    const el = inner.current;
-    if (!el) return;
-
-    // panel rect on screen (centre + half extents in NDC)
-    el.getWorldPosition(_a);
-    _b.set(w / 2, h / 2, 0);
-    el.localToWorld(_b);
-    _a.project(state.camera);
-    _b.project(state.camera);
-    const hw = Math.abs(_b.x - _a.x);
-    const hh = Math.abs(_b.y - _a.y);
-    const over =
-      p.active && Math.abs(p.x - _a.x) < hw && Math.abs(p.y - _a.y) < hh;
-    if (over && !st.hover) st.glitchAt = t;
-    st.hover = over;
-
-    // tilt toward the cursor
-    const tx = p.active
-      ? THREE.MathUtils.clamp((p.y - _a.y) * -0.35, -0.22, 0.22)
-      : 0;
-    const ty = p.active
-      ? THREE.MathUtils.clamp((p.x - _a.x) * 0.3, -0.25, 0.25)
-      : 0;
-    el.rotation.x = damp(el.rotation.x, tx, 4, dt);
-    el.rotation.y = damp(el.rotation.y, ty, 4, dt);
-
-    // glitch burst
-    const gl = Math.max(0, 1 - (t - st.glitchAt) / 0.4);
-    const jitter = gl > 0 && !lite ? (Math.random() - 0.5) * 0.05 * gl : 0;
-    el.position.x = jitter;
-    el.position.y =
-      Math.sin(t * 0.8 + phase) * 0.015 +
-      (gl > 0 ? (Math.random() - 0.5) * 0.012 * gl : 0);
-    el.position.z = damp(el.position.z, over ? 0.06 : 0, 6, dt);
-    text.current.scale.x = 1 + (gl > 0 ? (Math.random() - 0.5) * 0.06 * gl : 0);
-
-    // ambient flicker + hover brighten
-    const flick = Math.sin(t * 31 + phase * 7) > 0.985 ? 0.55 : 1;
-    text.current.material.opacity =
-      (gl > 0 && Math.random() < 0.3 ? 0.4 : 0.95) * flick;
-    // light theme: darker glass so the green code stays readable
-    const base = light ? 0.88 : 0.42;
-    back.current.material.opacity = damp(
-      back.current.material.opacity,
-      over ? base + 0.1 : base,
-      6,
-      dt,
-    );
-
-    // scan sweep top → bottom
-    const k = ((t * 0.33 + phase) % 1.4) / 1.4;
-    sweep.current.position.y = h / 2 - k * h * 1.4;
-    sweep.current.visible = k < 0.72;
-  });
-
-  return (
-    <group position={position} rotation={rotation}>
-      <group ref={inner}>
-        <mesh ref={back}>
-          <planeGeometry args={[w, h]} />
-          <meshBasicMaterial
-            color="#03160b"
-            transparent
-            opacity={0.42}
-            depthWrite={false}
-            side={THREE.DoubleSide}
-          />
-        </mesh>
-        <mesh ref={text} position={[0, 0, 0.002]}>
-          <planeGeometry args={[w, h]} />
-          <meshBasicMaterial
-            map={texture}
-            transparent
-            opacity={0.95}
-            depthWrite={false}
-            toneMapped={false}
-          />
-        </mesh>
-        <mesh ref={sweep} position={[0, 0, 0.004]}>
-          <planeGeometry args={[w, 0.01]} />
-          <meshBasicMaterial
-            color="#5eead4"
-            transparent
-            opacity={0.35}
-            depthWrite={false}
-            blending={THREE.AdditiveBlending}
-            toneMapped={false}
-          />
-        </mesh>
-        {corners.map((c, i) => (
-          <mesh key={i} position={c.p} material={M.glow}>
-            <boxGeometry args={c.s} />
-          </mesh>
-        ))}
-        <mesh position={[0, -h / 2 - 0.02, 0]}>
-          <planeGeometry args={[w * 0.6, 0.004]} />
-          <meshBasicMaterial
-            color="#4ade80"
-            transparent
-            opacity={0.5}
-            toneMapped={false}
-          />
-        </mesh>
-      </group>
-    </group>
-  );
-}
 
 function BoardCable({ points }) {
   const geo = useMemo(
@@ -181,7 +29,7 @@ export function Desk({ st }) {
   });
   return (
     <group>
-      <RoundedBox
+      <RBox
         args={[1.45, 0.035, 0.6]}
         radius={0.012}
         smoothness={3}
@@ -373,7 +221,7 @@ export function Monitor({ texture, position, rotation = [0, 0, 0], light }) {
   return (
     <group position={position} rotation={rotation}>
       {/* base + neck */}
-      <RoundedBox
+      <RBox
         args={[0.22, 0.012, 0.14]}
         radius={0.005}
         smoothness={2}
@@ -389,7 +237,7 @@ export function Monitor({ texture, position, rotation = [0, 0, 0], light }) {
       </mesh>
       {/* bezel, panel, screen */}
       <group position={[0, 0.3, -0.035]} rotation={[-0.06, 0, 0]}>
-        <RoundedBox
+        <RBox
           args={[0.66, 0.4, 0.028]}
           radius={0.012}
           smoothness={3}

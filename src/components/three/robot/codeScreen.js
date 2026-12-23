@@ -48,7 +48,7 @@ const W = 768;
 const H = 432;
 const LINE_H = 25;
 const TOP = 56;
-const SCALE = 4 / 3;
+const SCALE = 1;
 const VISIBLE = Math.floor((H - TOP - 10) / LINE_H);
 
 function colorFor(tok) {
@@ -69,7 +69,8 @@ export function createCodeScreen(variant = 0) {
   const ctx = canvas.getContext("2d");
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
-  texture.anisotropy = 4;
+  texture.generateMipmaps = false; // re-uploaded often: skip the mip chain
+  texture.minFilter = THREE.LinearFilter;
 
   let typed = 0;
   let acc = 0;

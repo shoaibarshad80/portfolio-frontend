@@ -4,7 +4,7 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        display: ["'Clash Display'", "sans-serif"],
+        display: ["'Funnel Display'", "sans-serif"],
         body: ["'Satoshi'", "sans-serif"],
         mono: ["'JetBrains Mono'", "monospace"],
       },
@@ -21,11 +21,11 @@ export default {
           hover: "rgb(var(--bg-hover) / <alpha-value>)",
         },
         accent: {
-          indigo: "#4ade80",
+          indigo: "rgb(var(--accent) / <alpha-value>)",
           indigoSoft: "#86efac",
           indigoDeep: "#22c55e",
-          cyan: "#2dd4bf",
-          cyanSoft: "#5eead4",
+          cyan: "rgb(var(--accent) / <alpha-value>)",
+          cyanSoft: "#a7f3c5",
         },
         border: {
           subtle: "rgb(var(--border-subtle) / <alpha-value>)",
