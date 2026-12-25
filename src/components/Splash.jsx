@@ -15,7 +15,7 @@ import "../styles/Splash.css";
 const CLIP = "/robot/greet.avif";
 const TOTAL = 3700; // ms from the clip's first frame to the exit (matches Splash.css)
 const EXIT = 1050; // ms for the disc to fill the screen and land in the hero
-const WAIT = 1500; // slow network: give up on the clip and show the site
+const WAIT = 3500; // slow network: how long the clip may take before the site shows without it
 const SEEN_KEY = "sa-splash-seen";
 const WORD = "Welcome";
 

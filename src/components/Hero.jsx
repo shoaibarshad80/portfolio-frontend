@@ -75,6 +75,22 @@ function RobotPoster({ hidden }) {
   ));
 }
 
+/** The moving robot where live 3D is too heavy: a recorded loop of the same
+ *  scene (assets-src/capture). Loads after the splash, fades in over the
+ *  picture once it can play; if it cannot, the picture simply stays. */
+function wantsLoop() {
+  if (typeof window === "undefined" || navigator.connection?.saveData) return false;
+  return !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+function RobotLoop() {
+  const [on, setOn] = useState({});
+  return ["dark", "light"].map((t) => (
+    <span key={t} className={`robot-loop robot-poster-${t} ${on[t] ? "is-on" : ""}`}>
+      <img src={`/robot/loop-${t}.avif`} alt="" width="600" height="556" loading="lazy" decoding="async" onLoad={() => setOn((s) => ({ ...s, [t]: true }))} />
+    </span>
+  ));
+}
+
 /** Cycles through roles with a soft slide/blur swap (reduced motion: first role only). */
 function RoleRotator({ roles }) {
   const [i, setI] = useState(0);
@@ -119,6 +135,7 @@ export default function Hero() {
   const navigate = useNavigate();
   const ready = useReady();
   const [live] = useState(wants3D);
+  const [loop] = useState(() => !live && wantsLoop());
   const boot3D = useBoot3D(live, ready);
   const [sceneReady, setSceneReady] = useState(false);
   const depthRef = usePointerDepth();
@@ -222,6 +239,7 @@ export default function Hero() {
           {/* the picture shows at once; live 3D cross-fades over it when ready */}
           <div className={`robot-enter ${ready ? "is-ready" : ""}`}>
             <RobotPoster hidden={sceneReady} />
+            {loop && ready && <RobotLoop />}
             {boot3D && (
               <SceneBoundary fallback={null}>
                 <Suspense fallback={null}>

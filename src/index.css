@@ -3325,16 +3325,20 @@ body.menu-open .fab-stack {
 .robot-poster, .robot-live { position: absolute; inset: 0; transition: opacity 0.9s ease; }
 .robot-poster img { width: 100%; height: 100%; object-fit: contain; }
 .robot-poster.is-hidden, .robot-live { opacity: 0; }
-.robot-live.is-on { opacity: 1; }
+.robot-live.is-on, .robot-loop.is-on { opacity: 1; }
+.robot-loop { position: absolute; inset: 0; opacity: 0; transition: opacity 0.9s ease; }
+.robot-loop img { width: 100%; height: 100%; object-fit: contain; }
+/* the loop is on: hide the still under it so no second robot shows at the edges */
+.robot-enter:has(.robot-loop.is-on) .robot-poster { opacity: 0; transition-delay: 0.5s; }
 .robot-poster-light, [data-theme="light"] .robot-poster-dark { display: none; }
 [data-theme="light"] .robot-poster-light { display: block; }
 .robot-enter { -webkit-mask-image: linear-gradient(to bottom, #000 82%, transparent 99%); mask-image: linear-gradient(to bottom, #000 82%, transparent 99%); }
 @media (max-width: 1023px), (pointer: coarse) {
   /* picture only: a slow float keeps it alive (one composited layer) */
-  .robot-poster { animation: robotFloat 6s ease-in-out infinite alternate; }
+  .robot-poster, .robot-loop { animation: robotFloat 6s ease-in-out infinite alternate; }
 }
 @keyframes robotFloat { from { transform: translateY(-3px); } to { transform: translateY(5px); } }
-@media (prefers-reduced-motion: reduce) { .robot-poster { animation: none; } .robot-enter { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .robot-poster, .robot-loop { animation: none; } .robot-enter { transition: none; } }
 /* Targeting HUD (v46) */
 
 

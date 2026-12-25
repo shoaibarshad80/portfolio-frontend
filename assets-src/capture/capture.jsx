@@ -4,6 +4,7 @@
    `python assets-src/capture/receive.py`, then open
      /assets-src/capture/index.html?what=splash
      /assets-src/capture/index.html?what=hero&theme=dark   (and theme=light)
+     /assets-src/capture/index.html?what=loop&theme=dark   (phone hero loop)
    then `python assets-src/capture/encode.py`. */
 import { Suspense, useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
@@ -18,7 +19,14 @@ const what = q.get("what") || "splash";
 const theme = q.get("theme") || "dark";
 const FPS = 25;
 const SECONDS = 4.4;
+const LOOP_FPS = 20;
+const LOOP = 8.5; // seconds (same numbers in encode.py)
+const BLEND = 0.6;
 const { damp, smoothstep } = THREE.MathUtils;
+if (what === "loop") {
+  let seed = 7;
+  Math.random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+}
 const root = document.getElementById("root");
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const send = (name, blob) => fetch(`http://localhost:4199/${name}`, { method: "POST", body: blob });
@@ -96,6 +104,26 @@ async function run() {
       st.advance((i + 1) / FPS);
       await send(`splash-${String(i).padStart(3, "0")}.png`, await grab(c));
     }
+  } else if (what === "loop") {
+    // types, notices you, gestures, goes back to typing; encode.py blends the
+    // tail into the start so it repeats without a jump
+    const st = stateOf(c);
+    st.setFrameloop("never");
+    let t = st.clock.elapsedTime;
+    const run = (sec) => {
+      for (let i = 0; i < Math.round(sec * 60); i++) st.advance((t += 1 / 60));
+    };
+    const point = (x, y) => window.dispatchEvent(new PointerEvent("pointermove", { clientX: x * innerWidth, clientY: y }));
+    point(0, -50);
+    run(4);
+    const r = c.getBoundingClientRect();
+    const n = Math.round(LOOP_FPS * (LOOP + BLEND));
+    for (let i = 0; i < n; i++) {
+      if (i === Math.round(LOOP_FPS * 3)) point((r.left + r.width * 0.62) / innerWidth, r.top + r.height * 0.3);
+      if (i === Math.round(LOOP_FPS * 4.6)) point(0, -50);
+      run(1 / LOOP_FPS);
+      await send(`loop-${theme}-${String(i).padStart(3, "0")}.png`, await grab(c));
+    }
   } else {
     await wait(2500);
     stateOf(c).advance(performance.now());
@@ -117,5 +145,5 @@ function App() {
   return what === "splash" ? <SplashStage onReady={go} /> : <RobotScene onReady={go} />;
 }
 document.documentElement.dataset.theme = theme;
-root.style.cssText += what === "splash" ? ";width:680px;height:440px" : ";width:1080px;height:1000px";
+root.style.cssText += what === "splash" ? ";width:680px;height:440px" : what === "loop" ? ";width:720px;height:667px" : ";width:1080px;height:1000px";
 createRoot(root).render(<App />);

@@ -12,6 +12,9 @@
 /* same disc as the hero (design.css .hero-disc) */
 .sp-disc { --disc: min(47vw, 78vh); position: absolute; left: 50%; top: 51%; width: var(--disc); height: var(--disc); margin: calc(var(--disc) / -2) 0 0 calc(var(--disc) / -2); border-radius: 50%; background: linear-gradient(160deg, #35a074, #1b6248 62%, #134635); }
 .splash:not(.is-go) .sp-disc { opacity: 0; }
+/* slow network: two sleeping eyes glow until the clip is here */
+.splash:not(.is-go):not(.is-out)::before { content: ""; position: absolute; left: calc(50% - 34px); top: 46%; width: 68px; height: 10px; background: radial-gradient(closest-side, #4ade80, transparent) 0 0 / 28px 10px no-repeat, radial-gradient(closest-side, #4ade80, transparent) 100% 0 / 28px 10px no-repeat; opacity: 0; animation: spSleep 1.6s ease-in-out 0.4s infinite; }
+@keyframes spSleep { 50% { opacity: 0.75; } }
 .sp-beam { position: absolute; top: -12vh; left: 8%; width: 34vw; height: 135vh; clip-path: polygon(46% 0, 54% 0, 100% 100%, 0 100%); background: linear-gradient(rgba(190, 255, 216, 0.26), rgba(190, 255, 216, 0) 68%); transform-origin: 50% 0; opacity: 0; }
 .sp-beam.is-right { left: auto; right: 8%; }
 @media (max-width: 767px) {
