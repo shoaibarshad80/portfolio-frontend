@@ -23,7 +23,7 @@ export const content = {
     "location": "Islamabad, Pakistan",
     "available": true,
     "profilePic": "/profile.jpeg",
-    "resumePdf": "/resume.pdf"
+    "resumePdf": "https://shoaibarshad-seven.vercel.app/resume.pdf"
   },
   "skills": {
     "Frontend": [
